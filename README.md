@@ -1,9 +1,22 @@
 # Decode Semantic
 
-Search by meaning for coding agents. One local engine, two plugins, for Claude Code, Codex, OpenCode and Cursor. No API key; nothing leaves your machine.
+[MinishLab Semble](https://github.com/MinishLab/semble), ported to Rust: code search by meaning for coding agents, as a plugin for Claude Code, Codex, OpenCode and Cursor. One binary: no Python, no GPU, no API key; nothing leaves your machine.
 
-- **Search** (`semantic-search`): a `project_search` tool that finds code by meaning and returns file, line and snippet. The engine started as a Rust port of [MinishLab Semble](https://github.com/MinishLab/semble) and has been improved since. On real code, notes and past chats it answers warm searches 3.3–4.0× faster than Python Semble 0.7.3 with under half the peak memory (build just before v0.1.2), and on Semble's own benchmark scores NDCG@10 0.8633 against Semble's 0.8515 on 42 repositories used while tuning, and 0.8723 against 0.8611 on 21 held back (v0.1.5). [Benchmark](bench/semantic).
-- **Memory** (`memory`), built on Search: one note per topic in `memory/`, a `search` tool over `memory/` (notes only, not their `artifacts/` evidence folders), a `search_chats` tool over your past sessions, and hooks that show matching notes at session start and remind the agent to update them. 25 of 30 past-work questions answered right, vs 17 from raw transcripts, with 2.5× fewer tokens. [Benchmark](bench/memory). Since v0.1.3 the note search ranks better too: NDCG@10 0.68 → 0.80 on our note questions, 0.78 → 0.86 on a blind holdout ([details](bench/semantic#notes-ranking)).
+The `semantic-search` plugin gives the agent a `project_search` tool that finds code by meaning and returns file, line and snippet. Against Python Semble 0.7.3 on a real 118 MB repository (6,968 files), same model, both run as MCP servers:
+
+| | Python Semble 0.7.3 | Decode Semantic | |
+|---|---:|---:|---:|
+| Idle memory after 150 searches | 839 MB | 105 MB | 8.0× less |
+| Peak memory | 1,033 MB | 462 MB | 2.2× less |
+| Cold index to first answer | 11.5 s | 5.1 s | 2.3× faster |
+| Warm search, median | 4.70 ms | 1.43 ms | 3.3× faster |
+| Index on disk | 153 MB | 84 MB | 1.8× smaller |
+
+On a 429 MB corpus of past chats, idle memory drops from 5,185 to 550 MB (9.4×). Ranking on Semble's own benchmark, NDCG@10: 0.8723 against 0.8611 on 21 held-out repositories, 0.8633 against 0.8515 on the 42 used while tuning (v0.1.5). Speed and memory runs: build just before v0.1.2. [Benchmark and method](bench/semantic).
+
+Also on the same engine:
+
+- **Memory** (`memory`, optional): one note per topic in `memory/`, a `search` tool over `memory/` (notes only, not their `artifacts/` evidence folders), a `search_chats` tool over your past sessions, and hooks that show matching notes at session start and remind the agent to update them. 25 of 30 past-work questions answered right, vs 17 from raw transcripts, with 2.5× fewer tokens. [Benchmark](bench/memory). Since v0.1.3 the note search ranks better too: NDCG@10 0.68 → 0.80 on our note questions, 0.78 → 0.86 on a blind holdout ([details](bench/semantic#notes-ranking)).
 
 Overview: [tonioriol.github.io/decode-semantic](https://tonioriol.github.io/decode-semantic/).
 
@@ -18,20 +31,19 @@ The first search downloads the pinned engine release and checks its SHA-256, the
 
 ```text
 /plugin marketplace add tonioriol/decode-plugins
-/plugin install memory@decode-plugins
+/plugin install semantic-search@decode-plugins
 ```
 
-`memory` depends on `semantic-search`, so both get installed.
+For notes too, add `/plugin install memory@decode-plugins` (it pulls in `semantic-search`).
 
 ## Codex
 
 ```sh
 codex plugin marketplace add tonioriol/decode-plugins
 codex plugin add semantic-search@decode-plugins
-codex plugin add memory@decode-plugins
 ```
 
-Codex ignores plugin dependencies, so install both. The search tools are pre-approved. The hooks need trust: run `/hooks`, review the memory handlers for SessionStart, Stop and PreCompact, and press `t` on each.
+For notes too, add `codex plugin add memory@decode-plugins`. The search tools are pre-approved. The memory hooks need trust: run `/hooks`, review the memory handlers for SessionStart, Stop and PreCompact, and press `t` on each.
 
 ## OpenCode
 
