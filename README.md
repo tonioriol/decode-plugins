@@ -1,6 +1,6 @@
 # Decode Semantic
 
-[MinishLab Semble](https://github.com/MinishLab/semble), ported to Rust: code search by meaning for coding agents, as a plugin for Claude Code, Codex, OpenCode and Cursor. One binary: no Python, no GPU, no API key; nothing leaves your machine.
+[MinishLab Semble](https://github.com/MinishLab/semble), ported to Rust: code search by meaning for coding agents, as a plugin for Claude Code, Codex, OpenCode and Cursor. The search engine is one Rust binary. Searches stay on your machine, with no GPU or API key. The launcher uses Python 3.
 
 The `semantic-search` plugin gives the agent a `project_search` tool that finds code by meaning and returns file, line and snippet. Against Python Semble 0.7.3 on a real 118 MB repository (6,968 files), same model, both run as MCP servers:
 
@@ -16,7 +16,7 @@ On a 429 MB corpus of past chats, idle memory drops from 5,185 to 550 MB (9.4×)
 
 Also on the same engine:
 
-- **Memory** (`memory`, optional): one note per topic in `memory/`, a `search` tool over `memory/` (notes only, not their `artifacts/` evidence folders), a `search_chats` tool over your past sessions, and hooks that show matching notes at session start and remind the agent to update them. 25 of 30 past-work questions answered right, vs 17 from raw transcripts, with 2.5× fewer tokens. [Benchmark](bench/memory). Since v0.1.3 the note search ranks better too: NDCG@10 0.68 → 0.80 on our note questions, 0.78 → 0.86 on a blind holdout ([details](bench/semantic#notes-ranking)).
+- **Memory** (optional): a memory entry is a Markdown file in your project where your assistant records what it did and why. The plugin finds relevant entries in later sessions, reminds the assistant to update them, and can search saved chats separately. In a [30-question test](bench/memory), the assistant answered 25 questions correctly using memory entries versus 17 reading full chats, with 2.5× fewer input tokens. Since v0.1.3, the entry search also ranks relevant results higher: NDCG@10 rose from 0.68 to 0.80 on our test questions and from 0.78 to 0.86 on questions kept aside ([method](bench/semantic#notes-ranking)).
 
 Overview: [tonioriol.github.io/decode-semantic](https://tonioriol.github.io/decode-semantic/).
 
@@ -34,7 +34,7 @@ The first search downloads the pinned engine release and checks its SHA-256, the
 /plugin install semantic-search@decode-plugins
 ```
 
-For notes too, add `/plugin install memory@decode-plugins` (it pulls in `semantic-search`).
+For memory entries too, add `/plugin install memory@decode-plugins` (it pulls in `semantic-search`).
 
 ## Codex
 
@@ -43,7 +43,7 @@ codex plugin marketplace add tonioriol/decode-plugins
 codex plugin add semantic-search@decode-plugins
 ```
 
-For notes too, add `codex plugin add memory@decode-plugins`. The search tools are pre-approved. The memory hooks need trust: run `/hooks`, review the memory handlers for SessionStart, Stop and PreCompact, and press `t` on each.
+For memory entries too, add `codex plugin add memory@decode-plugins`. The search tools are pre-approved. The memory hooks need trust: run `/hooks`, review the memory handlers for SessionStart, Stop and PreCompact, and press `t` on each.
 
 ## OpenCode
 
@@ -60,7 +60,7 @@ git clone --branch v0.1.6 https://github.com/tonioriol/decode-plugins.git "$HOME
    ```
 3. Restart OpenCode. `opencode mcp list` shows both servers.
 
-On 1.x a small plugin adds the session-start notes on the first message of a new session. 2.x gets the tools and the skill only. Neither gets the Stop or PreCompact reminders.
+On 1.x a small plugin adds the matching memory entries on the first message of a new session. 2.x gets the tools and the skill only. Neither gets the Stop or PreCompact reminders.
 
 ## Cursor
 
@@ -82,17 +82,17 @@ Only the session-start hook is wired up; Cursor's stop and compaction hooks can'
 
 **Past sessions.** On Claude Code and Codex, memory's `search_chats` searches that harness's own past sessions (`~/.claude/projects` or `~/.codex/sessions`). Only user and assistant text is indexed: no tool calls, tool output or reasoning. The text extract and its index live in the plugin's data folder, about twice the size of that text, and refresh every 30 seconds while a session runs. Measured on 14,562 of the author's sessions (429 MB of text) with a build just before v0.1.2: the first search, which builds the index, takes 56 s; later ones about 2.6 ms; 550 MB of memory when idle.
 
-**Data** lives in `~/.decode/plugin-data` (override with `DECODE_PLUGINS_DATA`): the engine binary, the notes index and, without Decode installed, the code index. With Decode installed, semantic-search shares Decode's own code index.
+**Data** lives in `~/.decode/plugin-data` (override with `DECODE_PLUGINS_DATA`): the engine binary, the memory entry index and, without Decode installed, the code index. With Decode installed, semantic-search shares Decode's own code index.
 
 ## Hooks
 
 Hooks run only in top-level sessions of projects that have a `memory/` folder in a Git repository:
 
-- **SessionStart** (startup, resume, after compaction): the note rule, up to ten open features and up to three notes matching the opening prompt or the latest messages.
-- **Stop**: one reminder when work was done but no note was committed.
-- **PreCompact**: holds compaction until the note is committed.
+- **SessionStart** (startup, resume, after compaction): instructions for keeping memory entries, up to ten open features and up to three entries matching the opening prompt or the latest messages.
+- **Stop**: one reminder when work was done but no memory entry was committed.
+- **PreCompact**: holds compaction until the entry is committed.
 
-Invoke `/memory:memory` to create, find or update notes. The workflow is in [SKILL.md](plugins/memory/skills/memory/SKILL.md).
+Invoke `/memory:memory` to create, find or update memory entries. The workflow is in [SKILL.md](plugins/memory/skills/memory/SKILL.md).
 
 ## Development
 
