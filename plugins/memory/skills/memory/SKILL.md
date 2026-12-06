@@ -1,10 +1,10 @@
 ---
 name: memory
-description: Query, create, and update durable feature memory in memory/. Use for recalling prior work, creating context, flushing verified progress, or saving a restartable continuation state, or when the user says "flush", "flush memory", or "save progress".
+description: Query, create, and update durable memory entries in memory/. Use for recalling prior work, creating context, flushing verified progress, or saving a restartable continuation state, or when the user says "flush", "flush memory", or "save progress".
 ---
 
 # Memory
-Manage long-term feature memory under the root workspace's `memory/`.
+Memory is the root workspace’s `memory/` store. A **memory entry** is one topic folder in it.
 
 **Memory is curated current truth:** the smallest complete account that lets a
 future agent trust the state and continue safely without the conversation.
@@ -20,7 +20,7 @@ For exact patterns (checkboxes, hashes, IDs) or exhaustive lists, run `rg`
 directly: ranked search cannot prove completeness.
 
 For what, why, and status questions, call `mcp--memory--search` before opening
-or grepping the notes, even when you know the feature folder or file: pass it as
+or grepping memory, even when you know the feature folder or file: pass it as
 `path` (absolute or project-relative). Then read the matching `context.md` to
 verify the current state.
 
@@ -29,7 +29,7 @@ listing gives recency. Update the matching feature when one exists. Store
 memory in the root workspace, not a reclone or worktree.
 
 The memory plugin's `search` MCP tool searches the current project's `memory/`
-notes by meaning (not `artifacts/` evidence folders, `docs/` or code). Additional projects are included only
+entries by meaning (not `artifacts/` evidence folders, `docs/` or code). Additional projects are included only
 when scan roots are configured. Pass `workspace` so the current project ranks
 first, or `project` to search only one configured project.
 
@@ -111,22 +111,22 @@ Ticket-backed TASK quotes the ticket's acceptance criteria and out-of-scope
 items verbatim under the Goal/Done lines; a paraphrase loses the exact
 wording a later reviewer will check against.
 
-## LOG entries
-One entry per milestone, chronological — never one entry summarizing a whole
-session. Insert each entry at its timestamp's position, never simply at the
+## LOG items
+One item per milestone, chronological — never one item summarizing a whole
+session. Insert each item at its timestamp's position, never simply at the
 end when a parallel agent or late flush logs an earlier milestone. A milestone is a state change: reproduced, diagnosed, decided,
 implemented, verified, handed off. Commits, pushes, installs and reloads are
-not milestones: cite their hashes in the entry for the result they ship.
+not milestones: cite their hashes in the item for the result they ship.
 Headings name the outcome ("Cold open 1.0→0.7 s"), not the last action
-("Round 2 installed"). Keep entries to 3–5 bullets;
-depth lives in the number of entries, not their length. Add **Decision**,
+("Round 2 installed"). Keep items to 3–5 bullets;
+depth lives in the number of items, not their length. Add **Decision**,
 **Evidence**, **Verification**, or **Commit** bullets when the milestone has
 them.
 
-Each entry stands alone without the conversation and says why and how, not
+Each item stands alone without the conversation and says why and how, not
 just "modified X". Label conclusions: **implemented**, **partial**,
 **investigatory**, or **rejected**. "Read file X" or "ran Y" without a durable
-conclusion is not an entry.
+conclusion is not a LOG item.
 
 ## Curate
 Preserve verified conclusions with enough evidence to trust or reproduce them:
@@ -137,12 +137,12 @@ Before writing, reconcile the latest related work unit:
 
 - refine wording when evidence sharpens the same conclusion;
 - replace claims superseded by stronger evidence;
-- consolidate entries that now describe one outcome;
+- consolidate items that now describe one outcome;
 - append when the implementation or accepted decision genuinely changed over
   time.
 
-Earlier entries are history: correct them by appending, not rewriting. But a
-correction must not leave the file contradicting itself. When a new entry
+Earlier items are history: correct them by appending, not rewriting. But a
+correction must not leave the file contradicting itself. When a new LOG item
 refutes an earlier claim, append the correction **and** mark the old line
 in place (`~~claim~~ → superseded YYYY-MM-DD: see <heading>`), and update any
 TASK/FILES/PLAN text that repeated it. A reader who stops at the first claim
@@ -156,11 +156,11 @@ constraint and its evidence.
 Memory is task history, never the only home of reusable knowledge. When a
 flush settles a quirk, contract or rule another task would need, write it to
 its proper home first (the relevant skill, or AGENTS.md for cross-cutting
-rules) and let the LOG entry cite that commit.
+rules) and let the LOG item cite that commit.
 
 ## Operate
 ### Query
-If the notes do not fully answer the question, search earlier conversations
+If the memory entries do not fully answer the question, search earlier conversations
 before answering or saying it is not recorded: use the harness's
 own past-chat search (`search_chats`, or what the harness calls agents, sessions or tasks); if it has
 none, errors or finds nothing, grep its saved session transcripts on disk
@@ -173,14 +173,14 @@ Create memory for substantial work needing cross-session continuity. Record the
 goal, completion condition, approved design and plan when available, relevant
 files, verified state, and continuation point. With no context but substantial
 work already done, reconstruct by walking the conversation chronologically —
-one LOG entry per milestone, with timestamps.
+one LOG item per milestone, with timestamps.
 
 ### Update
 1. Read the relevant context and linked spec and plan.
 2. Inspect relevant Git state, tests, and observed output.
 3. Walk the conversation for every milestone since the last flush; if a claim
    has no command, query, or output behind it, gather that first.
-4. Reconcile related memory, then append the new entries.
+4. Reconcile related memory, then append the new items.
 5. Refresh task state, files, plan cursor, and status where truth changed.
 6. Check for contradictions, unsupported claims, and stale continuation points;
    in particular, a claim of success must cite the run that succeeded, not
@@ -192,7 +192,7 @@ one LOG entry per milestone, with timestamps.
 Flush when a durable result lands: a diagnosis, a verification verdict, a
 user-accepted decision, a task or phase boundary, imminent context loss, or an
 explicit user request. A commit, push, install or reload alone is not a reason
-to flush or an entry.
+to flush or a LOG item.
 
 One flush per settled work unit: fold everything settled since the last flush
 into a single coherent update rather than replaying conversation chronology.
@@ -208,9 +208,9 @@ with `memory/`.
 
 - `session-start-index.sh` (SessionStart): the flush rule, up to 10 open
   (`active`/`paused`) features, most recently committed first, as directory slugs only
-  (no timestamp prefix or filenames), and up to 3 matching notes
+  (no timestamp prefix or filenames), and up to 3 matching memory entries
   (`- memory/<folder>/context.md (<title>)`) ranked by the plugin's memory MCP
-  server via `session-notes.py` (`startup` searches `.prompt` when present;
+  server via `session-memory.py` (`startup` searches `.prompt` when present;
   `compact` and `resume` search the latest user messages in the transcript;
   failures stay silent). Set `active` when you resume a feature and `paused`/`done`
   when its work stops, so the open list stays accurate.

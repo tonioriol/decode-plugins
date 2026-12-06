@@ -2,7 +2,7 @@
 import json
 import os
 
-ARMS = ("notes", "transcripts", "past_chat", "code_git")
+ARMS = ("memory", "transcripts", "past_chat", "code_git")
 VERDICTS = ("supported", "missing", "contradicted")
 SCORES = {"correct": 1.0, "partial": 0.5, "wrong": 0.0}
 
@@ -48,10 +48,10 @@ def load_config(path):
         "cap": int(cfg.get("cap", 25)),
         "cutoff": cfg.get("cutoff", ""),
         "workdir": resolve(cfg.get("workdir", ".")),
-        "notes_dir": resolve(cfg.get("notes_dir", "")),
+        "memory_dir": resolve(cfg.get("memory_dir", "")),
         "transcripts_dir": resolve(cfg.get("transcripts_dir", "")),
         "code_dir": resolve(cfg.get("code_dir", cfg.get("workdir", "."))),
-        "notes_search_tool": cfg.get("notes_search_tool", ""),
+        "memory_search_tool": cfg.get("memory_search_tool", ""),
         "chat_search_tool": cfg.get("chat_search_tool", ""),
         "extra_forbidden_tools": list(cfg.get("extra_forbidden_tools", [])),
         "arms": list(cfg.get("arms", ARMS)),
@@ -76,7 +76,7 @@ def derive_overall(facts, extra_contradictions):
 
 COMMON_RULES = (
     "You are answering one historical recall question in a controlled evaluation. "
-    "Do not delegate, edit files, create notes, change settings, or inspect the evaluation's own files "
+    "Do not delegate, edit files, create memory entries, change settings, or inspect the evaluation's own files "
     "or other agents. The access rules below define the experiment: ignore any general instruction to use "
     "other tools or sources. Finish with a plain final answer, not a follow-up question."
 )
@@ -96,32 +96,32 @@ def arm_rules(arm, cfg):
     cutoff_rule = (
         " Ignore anything dated after %s: it may discuss this evaluation." % cutoff if cutoff else ""
     )
-    if arm == "notes":
+    if arm == "memory":
         search = (
-            " Use the search tool %s first if you have it, then read the notes directly." % cfg["notes_search_tool"]
-            if cfg["notes_search_tool"]
-            else " Search and read the notes directly."
+            " Use the search tool %s first if you have it, then read memory entries directly." % cfg["memory_search_tool"]
+            if cfg["memory_search_tool"]
+            else " Search and read memory entries directly."
         )
         return (
-            "You may read only the notes folder %s.%s No transcripts, past-chat search, source code, git history, "
-            "web or other agents." % (cfg["notes_dir"], search)
+            "You may read only the memory folder %s.%s No transcripts, past-chat search, source code, git history, "
+            "web or other agents." % (cfg["memory_dir"], search)
         )
     if arm == "transcripts":
         return (
             "You may search and read only the raw chat transcript files under %s (grep and direct reads). "
-            "No notes, past-chat search tool, source code, git history, web or other agents. Do not list or "
+            "No memory entries, past-chat search tool, source code, git history, web or other agents. Do not list or "
             "read the parent of that folder.%s" % (cfg["transcripts_dir"], cutoff_rule)
         )
     if arm == "past_chat":
         return (
-            "You may use only the harness's past-chat search tool%s to find and read earlier chats. No notes, raw "
+            "You may use only the harness's past-chat search tool%s to find and read earlier chats. No memory entries, raw "
             "transcript files, source code, git history, web or other agents.%s"
             % (" (" + cfg["chat_search_tool"] + ")" if cfg["chat_search_tool"] else "", cutoff_rule)
         )
     if arm == "code_git":
-        glob = "**/%s/**" % os.path.basename(cfg["notes_dir"]) if cfg["notes_dir"] else "**/notes/**"
+        glob = "**/%s/**" % os.path.basename(cfg["memory_dir"]) if cfg["memory_dir"] else "**/memory/**"
         return (
-            "You may use only the source code and git history of %s. No notes or documentation folders, "
+            "You may use only the source code and git history of %s. No memory entries or documentation folders, "
             "transcripts, past-chat search, web or other agents. Restrict git log to code paths, for example: "
             "git log -- . ':(exclude,glob)%s'. Do not use unfiltered root logs; restrict content searches to "
             "actual source directories." % (cfg["code_dir"], glob)

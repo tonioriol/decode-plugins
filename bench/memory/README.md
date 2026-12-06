@@ -1,19 +1,19 @@
 # Memory recall eval
 
-Measures how well an agent answers questions about earlier work with each way of looking it up, and what each costs in tokens. Runs on your own notes and chats with any command-line agent. Python 3.8+, standard library only.
+Measures how well an agent answers questions about earlier work with each way of looking it up, and what each costs in tokens. Runs on your own memory entries and chats with any command-line agent. Python 3.8+, standard library only.
 
 ## Our results
 
-30 questions about work that has a note. One fresh Claude Sonnet 5.5 agent per question and arm, 25 tool calls max, graded blind by Claude Opus 5.5.
+30 questions about work that has a memory entry. One fresh Claude Sonnet 5.5 agent per question and arm, 25 tool calls max, graded blind by Claude Opus 5.5.
 
 | Arm | Fully right (of 30) | Median input tokens |
 |---|---|---|
-| Notes | 25 | 138k |
+| Memory entries | 25 | 138k |
 | Raw transcripts | 17 | 341k |
 | Past-chat search | 7 | 423k |
 | Code and git | 5 | 215k |
 
-- One person's corpus, questions written from work that has a note: this favours notes by design.
+- One person's corpus, questions written from work that has a memory entry: this favours memory entries by design.
 - One run per cell, n = 30, no confidence intervals.
 - The questions are private, so the table can't be reproduced; the kit lets you run the same method on your own corpus.
 - Our runs replaced runs that broke the access rules; this kit scores them wrong instead.
@@ -24,10 +24,10 @@ Each question goes to a fresh agent once per **arm**. Arms differ only in what t
 
 | Arm | Allowed |
 |---|---|
-| `notes` | the notes folder, and the harness's notes search if any |
+| `memory` | the memory folder, and the harness's memory search if any |
 | `transcripts` | raw chat transcripts in one folder |
 | `past_chat` | the harness's past-chat search |
-| `code_git` | source code and git history, without notes or docs |
+| `code_git` | source code and git history, without memory entries or docs |
 
 A separate grader sees the question, the gold facts and a shuffled answer with no arm label. It marks each fact `supported`, `missing` or `contradicted`. Correct = all supported (1 point), wrong = none supported or most contradicted (0), partial otherwise (0.5).
 
@@ -42,13 +42,13 @@ Start from [`example/questions.json`](example/questions.json):
   "id": "Q01",
   "question": "Why did X stop doing Y, and what replaced it?",
   "gold_facts": ["Y hit the quota limit", "Z replaced it"],
-  "sources": {"notes": ["notes/..."], "transcripts": ["chats/..."], "code": ["src/..."]}
+  "sources": {"memory": ["memory/..."], "transcripts": ["chats/..."], "code": ["src/..."]}
 }]}
 ```
 
 - Two to four short gold facts, each checkable without context.
 - `sources` is never shown to agents. Keep questions whose answer exists in more than one place, so no arm is impossible.
-- Check facts against git, tickets or the chat, not only the note.
+- Check facts against git, tickets or the chat, not only the memory entry.
 
 ## Configure
 
@@ -57,8 +57,8 @@ Start from [`example/questions.json`](example/questions.json):
 | Key | Meaning |
 |---|---|
 | `workdir` | where the agent runs |
-| `notes_dir`, `transcripts_dir`, `code_dir` | what each arm reads; transcripts only from before `cutoff` |
-| `notes_search_tool`, `chat_search_tool` | the harness's tool names; without a chat search, drop `past_chat` with `--arms` |
+| `memory_dir`, `transcripts_dir`, `code_dir` | what each arm reads; transcripts only from before `cutoff` |
+| `memory_search_tool`, `chat_search_tool` | the harness's tool names; without a chat search, drop `past_chat` with `--arms` |
 | `extra_forbidden_tools` | regexes of tools no arm may call |
 | `cutoff` | ignore chats after this date |
 | `cap` | tool calls per answer |
@@ -90,7 +90,7 @@ For another CLI, wrap it to print one JSON object and use `"parser": "generic"`:
 
 ```json
 {"answer": "...", "input_tokens": 1234, "output_tokens": 56, "cached_input_tokens": 0,
- "tool_calls": [{"tool": "Read", "input": "{\"file_path\": \"notes/a.md\"}"}]}
+ "tool_calls": [{"tool": "Read", "input": "{\"file_path\": \"memory/a.md\"}"}]}
 ```
 
 The command gets `MEMEVAL_ARM`, `MEMEVAL_QUESTION_ID` and `MEMEVAL_CAP`. Compare token counts only within one harness.

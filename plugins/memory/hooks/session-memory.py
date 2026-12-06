@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The notes in <workspace>/memory that best match this conversation, one line per note folder, best first.
+"""The memory entries in <workspace>/memory that best match this conversation, one line per entry, best first.
 
-    session-notes.py <workspace> prompt <text>
-    session-notes.py <workspace> transcript <path>
+    session-memory.py <workspace> prompt <text>
+    session-memory.py <workspace> transcript <path>
 
 A transcript (compact, resume) is searched by its latest user messages; a startup passes its opening text.
 Searches through this plugin's own memory MCP server, so it reads the same index the search tool keeps.
@@ -87,7 +87,7 @@ def search(text, folder, workspace):
 
     try:
         call(1, 'initialize', {'protocolVersion': '2025-06-18', 'capabilities': {},
-                               'clientInfo': {'name': 'memory-session-notes', 'version': '1'}})
+                               'clientInfo': {'name': 'session-memory', 'version': '1'}})
         proc.stdin.write(json.dumps({'jsonrpc': '2.0', 'method': 'notifications/initialized'}) + '\n')
         result = call(2, 'tools/call', {'name': 'search',
                                         'arguments': {'query': text, 'workspace': workspace, 'path': folder, 'limit': 6}})
@@ -116,11 +116,11 @@ for hit in search(text, memory, workspace):
     rel = os.path.relpath(os.path.realpath(hit), memory).split(os.sep)
     if len(rel) < 2 or rel[0] in ('', '.', '..') or rel[0] in seen:
         continue
-    note = os.path.join(memory, rel[0], 'context.md')
-    if not os.path.isfile(note):
+    document = os.path.join(memory, rel[0], 'context.md')
+    if not os.path.isfile(document):
         continue
     seen.append(rel[0])
-    match = re.search(r'^title:\s*(.+?)\s*$', pathlib.Path(note).read_text(), re.M)
+    match = re.search(r'^title:\s*(.+?)\s*$', pathlib.Path(document).read_text(), re.M)
     title = match.group(1).strip('"\' ') if match else ''
     print(f'- memory/{rel[0]}/context.md' + (f' ({title})' if title else ''))
     if len(seen) == 3:

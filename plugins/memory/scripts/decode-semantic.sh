@@ -3,10 +3,10 @@
 # Canonical copy; scripts/sync-launchers.py packages it into each plugin.
 #
 # Data shared with Decode and between harnesses lives under DECODE_PLUGINS_DATA (default ~/.decode/plugin-data):
-# the binary in bin/<release>/, the notes index in memory/. The servers pick their own --storage.
+# the binary in bin/<release>/, the memory index in memory/. The servers pick their own --storage.
 # The engine downloads and verifies its pinned embedding model; the launcher only installs the binary.
 set -euo pipefail
-release=v0.1.6
+release=v0.1.7
 repo=tonioriol/decode-plugins
 data=${DECODE_PLUGINS_DATA:-$HOME/.decode/plugin-data}
 

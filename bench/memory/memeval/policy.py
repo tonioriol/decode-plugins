@@ -38,15 +38,15 @@ def violations(arm, tool_calls, cfg):
         found.append("cap_exceeded: %d calls > %d" % (len(tool_calls), cfg["cap"]))
 
     forbidden_roots = {
-        "notes": [cfg["transcripts_dir"]],
-        "transcripts": [cfg["notes_dir"]],
-        "past_chat": [cfg["notes_dir"], cfg["transcripts_dir"]],
-        "code_git": [cfg["notes_dir"], cfg["transcripts_dir"]],
+        "memory": [cfg["transcripts_dir"]],
+        "transcripts": [cfg["memory_dir"]],
+        "past_chat": [cfg["memory_dir"], cfg["transcripts_dir"]],
+        "code_git": [cfg["memory_dir"], cfg["transcripts_dir"]],
     }[arm]
     root_patterns = [(r, _root_pattern(r, cfg["workdir"])) for r in forbidden_roots if r]
-    forbid_git = arm in ("notes", "transcripts", "past_chat")
+    forbid_git = arm in ("memory", "transcripts", "past_chat")
     chat_tool = cfg["chat_search_tool"].lower()
-    notes_tool = cfg["notes_search_tool"].lower()
+    memory_tool = cfg["memory_search_tool"].lower()
     extra = [re.compile(p, re.IGNORECASE) for p in cfg["extra_forbidden_tools"]]
 
     for index, call in enumerate(tool_calls, 1):
@@ -58,8 +58,8 @@ def violations(arm, tool_calls, cfg):
             found.append("%s: forbidden tool (edit, web or delegation)" % where)
         if arm != "past_chat" and chat_tool and chat_tool in low:
             found.append("%s: past-chat search outside the past_chat arm" % where)
-        if arm != "notes" and notes_tool and notes_tool in low:
-            found.append("%s: notes search outside the notes arm" % where)
+        if arm != "memory" and memory_tool and memory_tool in low:
+            found.append("%s: memory search outside the memory arm" % where)
         if arm != "code_git" and any(p.search(tool) for p in extra):
             found.append("%s: forbidden tool for this arm" % where)
         if arm == "past_chat" and low in LOCAL_READ_TOOLS:

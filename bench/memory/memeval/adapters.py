@@ -154,7 +154,7 @@ def build_argv(adapter, arm, prompt, cfg, model=None):
         "{model}": model or "",
         "{workdir}": cfg["workdir"],
         "{adapter_dir}": adapter["_dir"],
-        "{notes_search_tool}": cfg["notes_search_tool"],
+        "{memory_search_tool}": cfg["memory_search_tool"],
         "{chat_search_tool}": cfg["chat_search_tool"],
     }
 

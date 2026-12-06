@@ -9,7 +9,7 @@
         "A websocket push channel replaced the polling"
       ],
       "sources": {
-        "notes": ["notes/2031-03-sync-push/context.md"],
+        "memory": ["memory/2031-03-sync-push/context.md"],
         "transcripts": ["chats/chat-0001.jsonl"],
         "code": ["src/sync.py"]
       }
@@ -22,7 +22,7 @@
         "Comma-decimal locales would otherwise break spreadsheet imports"
       ],
       "sources": {
-        "notes": ["notes/2031-05-export-csv/context.md"],
+        "memory": ["memory/2031-05-export-csv/context.md"],
         "transcripts": ["chats/chat-0002.jsonl"],
         "code": ["src/export.py"]
       }
@@ -36,7 +36,7 @@
         "The migration is skipped when config.toml already exists"
       ],
       "sources": {
-        "notes": ["notes/2031-07-config-migration/context.md"],
+        "memory": ["memory/2031-07-config-migration/context.md"],
         "transcripts": ["chats/chat-0003.jsonl"],
         "code": ["src/config.py"]
       }

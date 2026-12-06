@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart hook: the memory rule, the open features (active/paused), most
-# recently committed first, and the notes the memory search ranks best for this
+# recently committed first, and the entries the memory search ranks best for this
 # conversation (startup: its opening text; compact/resume: its latest user
 # messages), so the agent can resume the right one.
 # Top-level sessions in workspaces with memory/ only.
@@ -14,7 +14,7 @@ cwd=$(jq -r '.cwd // empty' <<<"$input")
 feat="$cwd/memory"
 [[ -d $feat ]] || exit 0
 
-echo "Feature memory lives in memory/ (memory skill): read the matching context.md before resuming related work; the memory search tool finds notes in the current project and any configured scan roots. To recall earlier work, search the notes first; unless they fully answer the question asked (a related note is not an answer), search past chats before answering: the search_chats tool or the harness's own past-chat search, and if there is none, errors or finds nothing, grep its saved session transcripts on disk (often git-ignored: use grep -r or rg --no-ignore --hidden). When you resume a feature, set its status to active; when you stop, leave it active only if work continues, otherwise paused or done. When a durable result settles (diagnosis, decision, verified fix, measurement), update the feature's context.md and commit it. Commits, pushes and installs alone are not entries. Subagents report instead of flushing."
+echo "Memory lives in memory/ (memory skill): read the matching context.md before resuming related work; the memory search tool finds memory entries in the current project and any configured scan roots. To recall earlier work, search memory first; unless the entries fully answer the question asked (a related entry is not an answer), search past chats before answering: the search_chats tool or the harness's own past-chat search, and if there is none, errors or finds nothing, grep its saved session transcripts on disk (often git-ignored: use grep -r or rg --no-ignore --hidden). When you resume a feature, set its status to active; when you stop, leave it active only if work continues, otherwise paused or done. When a durable result settles (diagnosis, decision, verified fix, measurement), update the feature's context.md and commit it. Commits, pushes and installs alone are not LOG items. Subagents report instead of flushing."
 
 limit=10
 open=$(rg -l --max-depth 2 '^status:[[:space:]]*(active|paused)\b' "$feat" -g 'context.md' 2>/dev/null || true)
@@ -34,18 +34,18 @@ if [[ -n $open ]]; then
  done <<<"$open" | sort -r | head -n $limit | cut -f2-
 fi
 
-# Best-matching notes; any failure (no query, no index, server down) prints nothing.
+# Best-matching memory entries; any failure (no query, no index, server down) prints nothing.
 source=$(jq -r '.source // empty' <<<"$input")
 transcript=$(jq -r '.transcript_path // empty' <<<"$input")
 prompt=$(jq -r '.prompt // empty' <<<"$input")
-notes_py="$(dirname "$0")/session-notes.py"
+search_py="$(dirname "$0")/session-memory.py"
 if [[ $source == startup ]]; then
- notes=$([[ -n $prompt ]] && python3 "$notes_py" "$cwd" prompt "$prompt" 2>/dev/null || true)
+ matches=$([[ -n $prompt ]] && python3 "$search_py" "$cwd" prompt "$prompt" 2>/dev/null || true)
 else
- notes=$([[ -f $transcript ]] && python3 "$notes_py" "$cwd" transcript "$transcript" 2>/dev/null || true)
+ matches=$([[ -f $transcript ]] && python3 "$search_py" "$cwd" transcript "$transcript" 2>/dev/null || true)
 fi
-if [[ -n $notes ]]; then
+if [[ -n $matches ]]; then
  echo
- echo "Notes the memory search ranks best for this conversation (read one before relying on it):"
- echo "$notes"
+ echo "Matching memory entries for this conversation (read one before relying on it):"
+ echo "$matches"
 fi

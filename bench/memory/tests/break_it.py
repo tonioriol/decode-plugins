@@ -6,7 +6,7 @@ Usage (from bench/memory): python3 tests/break_it.py
 import os, shutil, subprocess, sys, tempfile
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUTATIONS = [
- ("blind: grade returns to the wrong cell", "memeval/blind.py", 'return {(mapping[a]["question_id"], mapping[a]["arm"]): grade', 'return {(mapping[a]["question_id"], "notes"): grade'),
+ ("blind: grade returns to the wrong cell", "memeval/blind.py", 'return {(mapping[a]["question_id"], mapping[a]["arm"]): grade', 'return {(mapping[a]["question_id"], "memory"): grade'),
  ("blind: case shows another run's answer", "memeval/blind.py", 'extract_answer(runs[(qid, arm)]["answer"])', 'extract_answer(runs[cells[0]]["answer"])'),
  ("blind: link targets (sources) leak", "memeval/blind.py", 'return LINK_TARGET.sub("]", str(data["answer"])), [LINK_TARGET.sub("]", str(u)) for u in unknowns]', 'return str(data["answer"]), [str(u) for u in unknowns]'),
  ("blind: violating runs get graded", "memeval/blind.py", 'record["status"] == "ok" and not record["violations"]', 'record["status"] == "ok"'),

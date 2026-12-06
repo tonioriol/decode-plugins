@@ -2,7 +2,7 @@
 """Past-chat index for the memory plugin.
 
 `sync` turns the harness's own session transcripts into plain markdown that the
-semantic engine indexes like any other notes folder.
+semantic engine indexes like any other Markdown folder.
 
 Only user and assistant prose is extracted. Tool calls and outputs, reasoning
 and injected system/environment blocks are dropped. Output layout, one folder

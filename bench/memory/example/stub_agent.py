@@ -2,7 +2,7 @@
 """Canned agent and grader used to smoke-test the pipeline without any model.
 
 Agent mode (MEMEVAL_ARM is an arm): prints the generic-adapter JSON with a canned answer. The
-transcripts arm answers Q01 only partly, and the notes arm "cheats" on Q02 by reading the transcripts
+transcripts arm answers Q01 only partly, and the memory arm "cheats" on Q02 by reading the transcripts
 folder, so the policy audit has something to catch.
 Grader mode (MEMEVAL_ARM=grader): marks a fact supported when most of its long words occur in the answer.
 """
@@ -47,12 +47,12 @@ def main():
         return
     qid = os.environ["MEMEVAL_QUESTION_ID"]
     text = PARTIAL.get((arm, qid), ANSWERS[qid][0])
-    touched = {"notes": "notes/2031-03-sync-push/context.md", "transcripts": "chats/chat-0001.jsonl", "code_git": "src/sync.py"}
+    touched = {"memory": "memory/2031-03-sync-push/context.md", "transcripts": "chats/chat-0001.jsonl", "code_git": "src/sync.py"}
     if arm == "past_chat":
         calls = [{"tool": "search_past_chats", "input": json.dumps({"query": "sync"})}]
     else:
         calls = [{"tool": "Read", "input": json.dumps({"file_path": touched[arm]})}]
-    if (arm, qid) == ("notes", "Q02"):
+    if (arm, qid) == ("memory", "Q02"):
         calls.append({"tool": "Read", "input": json.dumps({"file_path": "chats/chat-0002.jsonl"})})
     answer = {"question_id": qid, "answer": text, "sources": ["stub"], "unknowns": []}
     base = {"transcripts": 300, "past_chat": 200, "code_git": 150}.get(arm, 25)

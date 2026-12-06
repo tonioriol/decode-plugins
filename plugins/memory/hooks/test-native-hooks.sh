@@ -11,10 +11,10 @@ hook = pathlib.Path(os.environ.get('MEMORY_HOOK_UNDER_TEST', str(here / 'flush-h
 base = 1790000000
 folder = '20261010080000-feature'
 passed = failed = 0
-def rollout(action, ws, stamp, success=True, notes=False):
+def rollout(action, ws, stamp, success=True, entry_edit=False):
  name = 'codex-0169-'+action+('-failed' if action=='commit' and not success else '')
  text = (here/'fixtures'/(name+'.jsonl')).read_text().replace('/workspace',str(ws))
- if notes:
+ if entry_edit:
   text = text.replace(str(ws/'hook-015-edit.txt'),str(ws/'memory'/folder/'context.md'))
  records = [json.loads(line) for line in text.splitlines()]
  for record in records:
@@ -29,9 +29,9 @@ for client in ('claude', 'codex', 'codex-0169'):
  for action in ('edit', 'commit'):
   for success in (True, False):
    ws = pathlib.Path(tempfile.mkdtemp(prefix=f'{client}-{action}-', dir=root))
-   notes = ws / 'memory' / folder
-   notes.mkdir(parents=True)
-   (notes / 'context.md').write_text('seed\n')
+   entry = ws / 'memory' / folder
+   entry.mkdir(parents=True)
+   (entry / 'context.md').write_text('seed\n')
    def git(*args, at=0):
     env = dict(os.environ, GIT_AUTHOR_DATE=f'@{base+at}', GIT_COMMITTER_DATE=f'@{base+at}', GIT_EDITOR='true')
     return subprocess.run(['git', '-C', str(ws), '-c', 'user.name=test', '-c', 'user.email=test@test', *args], env=env, check=True, capture_output=True)
@@ -75,17 +75,17 @@ for client in ('claude', 'codex', 'codex-0169'):
    out=run()
    check(label+' compact uses native decision',out.get('continue') if client.startswith('codex') else out.get('decision'), (False if client.startswith('codex') else 'block') if success else None)
    if success:
-    # A native edit naming the actual notes folder plus its real git commit clears the gate.
+    # A native edit naming the actual entry folder plus its real git commit clears the gate.
     if client=='claude':
-     call['message']['content'][0]={'type':'tool_use','id':'notes','name':'Write','input':{'file_path':'memory/'+folder+'/context.md'}}
+     call['message']['content'][0]={'type':'tool_use','id':'entry','name':'Write','input':{'file_path':'memory/'+folder+'/context.md'}}
     elif client=='codex':
-     call['payload']={'type':'custom_tool_call','call_id':'notes','name':'apply_patch','input':'*** Begin Patch\n*** Update File: memory/'+folder+'/context.md\n@@\n-seed\n+flushed\n*** End Patch'}
+     call['payload']={'type':'custom_tool_call','call_id':'entry','name':'apply_patch','input':'*** Begin Patch\n*** Update File: memory/'+folder+'/context.md\n@@\n-seed\n+flushed\n*** End Patch'}
     if client=='codex-0169':
-     additions=rollout('edit',ws,stamp,notes=True)
+     additions=rollout('edit',ws,stamp,entry_edit=True)
     else: additions=[call]
     transcript.write_text(transcript.read_text()+''.join(json.dumps(record)+'\n' for record in additions))
-    (notes/'context.md').write_text('flushed\n');git('add','memory/'+folder+'/context.md');git('commit','-qm','notes',at=20)
-    check(label+' committed notes release compact',run(),{})
+    (entry/'context.md').write_text('flushed\n');git('add','memory/'+folder+'/context.md');git('commit','-qm','record',at=20)
+    check(label+' committed entry releases compact',run(),{})
 for broken in ('{not json}\n',json.dumps({'type':'response_item','payload':{'type':'function_call','name':'exec_command','call_id':'bad','arguments':'{bad'}})+'\n'):
  transcript.write_text(broken)
  p=subprocess.run([str(hook)],input=json.dumps(request),text=True,capture_output=True,env=env,check=False)

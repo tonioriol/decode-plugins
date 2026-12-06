@@ -44,7 +44,7 @@ MEMORY_RELATIVE_FOLDER = re.compile(r"(?<![\w./-])\d{14}-[A-Za-z0-9-]+")
 
 messages = transcript_messages(transcript)
 
-# Feature memory, other docs and agent working files (.agent-runs/, tmp/) are not work.
+# Memory, other docs and agent working files (.agent-runs/, tmp/) are not work.
 NOT_WORK = [os.path.join(workspace, folder) for folder in ("memory", "docs", ".agent-runs", "tmp")]
 
 def is_work(path):
@@ -138,7 +138,7 @@ fi
 
 # The reason names no triggering commit or edit: naming it made agents log the
 # commit or install itself instead of the result it shipped.
-reason="Memory check: work happened since this chat last committed its feature memory. If a durable result settled (diagnosis, decision, verified fix, measurement), record it in the feature's memory/<folder>/context.md via the memory skill and commit it (git must show a commit touching that folder). Commits, pushes and installs are not entries; cite their hashes inside the result they ship."
+reason="Memory check: work happened since this chat last committed its memory entry. If a durable result settled (diagnosis, decision, verified fix, measurement), record it in the feature's memory/<folder>/context.md via the memory skill and commit it (git must show a commit touching that folder). Commits, pushes and installs are not LOG items; cite their hashes inside the result they ship."
 if [[ $event == PreCompact ]]; then
  reason="$reason Do it now, before other work: compaction is postponed, and it runs on its own at the next request once that commit exists."
 else

@@ -6,17 +6,17 @@ The `semantic-search` plugin gives the agent a `project_search` tool that finds 
 
 | | Python Semble 0.7.3 | Decode Semantic | |
 |---|---:|---:|---:|
-| Idle memory after 150 searches | 839 MB | 105 MB | 8.0× less |
-| Peak memory | 1,033 MB | 462 MB | 2.2× less |
-| Cold index to first answer | 11.5 s | 5.1 s | 2.3× faster |
-| Warm search, median | 4.70 ms | 1.43 ms | 3.3× faster |
+| Idle memory after 150 searches | 765 MB | 228 MB | 3.4× less |
+| Peak memory | 1,036 MB | 438 MB | 2.4× less |
+| Cold index to first answer | 11.9 s | 4.6 s | 2.6× faster |
+| Warm search, median | 4.69 ms | 1.17 ms | 4.0× faster |
 | Index on disk | 153 MB | 84 MB | 1.8× smaller |
 
-On a 429 MB corpus of past chats, idle memory drops from 5,185 to 550 MB (9.4×). Ranking on Semble's own benchmark, NDCG@10: 0.8723 against 0.8611 on 21 held-out repositories, 0.8633 against 0.8515 on the 42 used while tuning (v0.1.5). Speed and memory runs: build just before v0.1.2. [Benchmark and method](bench/semantic).
+On a 434 MB corpus of past chats, idle memory drops from 5,263 to 447 MB (11.8×). Ranking on Semble's own benchmark, NDCG@10: 0.8723 against 0.8611 on 21 held-out repositories, 0.8633 against 0.8515 on the 42 used while tuning (v0.1.6 and v0.1.7). Speed and memory measured on v0.1.6. [Benchmark and method](bench/semantic).
 
 Also on the same engine:
 
-- **Memory** (optional): a memory entry is a Markdown file in your project where your assistant records what it did and why. The plugin finds relevant entries in later sessions, reminds the assistant to update them, and can search saved chats separately. In a [30-question test](bench/memory), the assistant answered 25 questions correctly using memory entries versus 17 reading full chats, with 2.5× fewer input tokens. Since v0.1.3, the entry search also ranks relevant results higher: NDCG@10 rose from 0.68 to 0.80 on our test questions and from 0.78 to 0.86 on questions kept aside ([method](bench/semantic#notes-ranking)).
+- **Memory** (optional): a memory entry is a topic folder of Markdown files in your project where your assistant records what it did and why. The plugin finds relevant entries in later sessions, reminds the assistant to update them, and can search saved chats separately. In a [30-question test](bench/memory), the assistant answered 25 questions correctly using memory entries versus 17 reading full chats, with 2.5× fewer input tokens. Since v0.1.3, the entry search also ranks relevant results higher: NDCG@10 rose from 0.68 to 0.80 on our test questions and from 0.78 to 0.86 on questions kept aside ([method](bench/semantic#memory-ranking)).
 
 Overview: [tonioriol.github.io/decode-semantic](https://tonioriol.github.io/decode-semantic/).
 
@@ -48,7 +48,7 @@ For memory entries too, add `codex plugin add memory@decode-plugins`. The search
 ## OpenCode
 
 ```sh
-git clone --branch v0.1.6 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
+git clone --branch v0.1.7 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
 ```
 
 1. Merge [opencode-v1.json](clients/opencode/opencode-v1.json) (OpenCode 1.x) or [opencode-v2.json](clients/opencode/opencode-v2.json) (2.x) into `~/.config/opencode/opencode.json`, or `opencode.json` in the project. Replace `/absolute/path/to/decode-plugins` with the clone path.

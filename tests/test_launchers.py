@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / '.agent-runs' / 'launcher-tests'
 FIXTURES.mkdir(parents=True, exist_ok=True)
-RELEASE = 'v0.1.6'
+RELEASE = 'v0.1.7'
 ASSET = 'decode-semantic-aarch64-apple-darwin'
 FAKE_BINARY = b'#!/usr/bin/env python3\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n'
 # Writes the release files the way gh (into --dir) or curl (to -o) would, logging each call.
@@ -130,7 +130,7 @@ class Launchers(unittest.TestCase):
         server.wait()
         self.assertEqual(list(self.installed.parent.iterdir()), [])
 
-    def test_notes_index_is_shared_with_decode_and_every_harness(self):
+    def test_memory_index_is_shared_with_decode_and_every_harness(self):
         args = self.args('memory')
         self.assertEqual(self.values(args, '--storage'), [str(self.data / 'memory')])
         self.assertNotIn('--index', args)
@@ -160,7 +160,7 @@ class Launchers(unittest.TestCase):
         self.assertEqual(self.values(args, '--index'), [str(decode / 'semantic-index')])
         self.assertIn('decode-semantic-aarch64-unknown-linux-gnu', self.log.read_text())
 
-    def test_chats_index_stays_per_harness_and_reuses_the_notes_model(self):
+    def test_chats_index_stays_per_harness_and_reuses_the_memory_model(self):
         model = self.data / 'memory/semble-model-rev'
         model.mkdir(parents=True)
         (model / 'weights').write_text('w')
