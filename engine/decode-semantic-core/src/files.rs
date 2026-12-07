@@ -200,4 +200,40 @@ mod tests {
             assert_eq!(files, ["mock/timers.ts"], "{name}");
         }
     }
+
+    /// Semble 0.8.0 `_load_git_info_exclude`: the root repository's `.git/info/exclude` is honoured, also when
+    /// `.git` is a worktree file whose `commondir` holds `info/exclude`.
+    #[test]
+    fn git_info_exclude_is_honoured_in_a_repo_and_a_worktree() {
+        let dir = tempfile::tempdir().unwrap();
+        for layout in ["repo", "worktree", "no_git"] {
+            let base = dir.path().join(layout);
+            let root = base.join("root");
+            write(&root, "src/a.py", "a = 1\n");
+            write(&root, "worktrees/copy/src/a.py", "a = 1\n");
+            let common = if layout == "worktree" {
+                base.join("main/.git")
+            } else {
+                root.join(".git")
+            };
+            if layout != "no_git" {
+                write(&common, "info/exclude", "worktrees/\n");
+            }
+            if layout == "worktree" {
+                let gitdir = common.join("worktrees/root");
+                write(&gitdir, "commondir", "../..\n");
+                write(&root, ".git", &format!("gitdir: {}\n", gitdir.display()));
+            }
+            let files = list(&root, &Exclusions::new(&[]).unwrap(), false, Ignores::Own)
+                .unwrap()
+                .into_keys()
+                .collect::<Vec<_>>();
+            let expected: &[&str] = if layout == "no_git" {
+                &["src/a.py", "worktrees/copy/src/a.py"]
+            } else {
+                &["src/a.py"]
+            };
+            assert_eq!(files, expected, "{layout}");
+        }
+    }
 }

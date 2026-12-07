@@ -1,5 +1,7 @@
-//! Semantic code search: a Rust port of Semble 0.7.3's engine (tree-sitter chunking, model2vec embeddings, BM25,
-//! reciprocal-rank fusion and Semble's ranking boosts). Callers supply source contents, stamps and persisted
+//! Semantic code search: a Rust port of Semble's engine (tree-sitter chunking, model2vec embeddings, BM25,
+//! reciprocal-rank fusion and Semble's ranking boosts), synced to Semble 0.9.0 (22a6c4c6ec) except its models:
+//! this port keeps 0.7.3's potion-code-16M-v2 and BM25 instead of the Shimmer sparse model, so of 0.9.0's retune
+//! it takes the stem repeat and file saturation decay but not the coherence boost, which lost on notes. Callers supply source contents, stamps and persisted
 //! index handles; completed on-disk indexes use read-only mappings for their embedding scans.
 
 mod chunking;

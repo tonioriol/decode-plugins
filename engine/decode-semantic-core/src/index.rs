@@ -33,7 +33,7 @@ use crate::ranking::file_stem;
 use crate::tokens::tokenize;
 
 /// Bump when the persisted layout or anything that shapes chunks, tokens or embeddings changes.
-const MAGIC: [u8; 8] = *b"rsidx007";
+const MAGIC: [u8; 8] = *b"rsidx008";
 const CHUNK_RECORD: usize = 16;
 const POSTING: usize = 8;
 /// Bytes of a dictionary term's length.
@@ -278,7 +278,7 @@ fn path_words(path: &str) -> String {
         .join(" ")
 }
 
-/// Semble `enrich_for_bm25`: the chunk plus its file stem twice and its last three folder names.
+/// Semble `enrich_for_sparse` (0.9.0): the chunk plus its file stem three times and its last three folder names.
 fn enrich_for_bm25(content: &str, path: &str) -> String {
     let stem = file_stem(path);
     let folders: Vec<&str> = path
@@ -294,7 +294,7 @@ fn enrich_for_bm25(content: &str, path: &str) -> String {
         .get(folders.len().saturating_sub(3)..)
         .unwrap_or_default()
         .join(" ");
-    format!("{content} {stem} {stem} {last_three}")
+    format!("{content} {stem} {stem} {stem} {last_three}")
 }
 
 /// One indexed chunk; its text and embedding stay in the file or the overlay.
@@ -1299,9 +1299,9 @@ mod tests {
     }
 
     #[test]
-    fn enriches_with_stem_twice_and_last_three_folders() {
-        assert_eq!(enrich_for_bm25("x", "a/b/c/d/file.rs"), "x file file b c d");
-        assert_eq!(enrich_for_bm25("x", "file.d.ts"), "x file.d file.d ");
+    fn enriches_with_stem_three_times_and_last_three_folders() {
+        assert_eq!(enrich_for_bm25("x", "a/b/c/d/file.rs"), "x file file file b c d");
+        assert_eq!(enrich_for_bm25("x", "file.d.ts"), "x file.d file.d file.d ");
     }
 
     #[test]

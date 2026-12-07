@@ -40,8 +40,8 @@ const EMBEDDED_SYMBOL_SCALE: f64 = 0.5;
 const STEM_BOOST: f64 = 1.0;
 /// Semble `_FILE_SATURATION_THRESHOLD`.
 const SATURATION_THRESHOLD: usize = 1;
-/// Semble `_FILE_SATURATION_DECAY`.
-const SATURATION_DECAY: f64 = 0.5;
+/// Semble `_FILE_SATURATION_DECAY` (0.9.0).
+const SATURATION_DECAY: f64 = 0.3;
 /// Documentation chunks weigh this much in a search that also covers code, where the question is usually about code.
 const DOC_IN_CODE_PENALTY: f64 = 0.8;
 /// Per-file saturation without code: a notes file holds many separate entries, so each further section of it is
@@ -942,6 +942,28 @@ mod tests {
         assert_eq!(rerank(&notes, &[(0, 1.0), (1, 0.9), (2, 0.6)]), [0, 1, 2]);
         let mixed = index(&[("a.md", "retry\n"), ("b.rs", "fn retry() {}\n")]);
         assert_eq!(rerank(&mixed, &[(0, 1.0), (1, 0.9)]), [1, 0]);
+    }
+
+    #[test]
+    fn a_files_second_code_chunk_decays_to_three_tenths() {
+        let body = |name: &str| {
+            format!(
+                "fn {name}() {{\n{}}}\n\n",
+                "    retry_backoff_token();\n".repeat(20)
+            )
+        };
+        let code = index(&[
+            ("a.rs", &format!("{}{}", body("one"), body("two"))),
+            ("b.rs", "fn three() {}\n"),
+        ]);
+        assert_eq!(
+            code.file_slots()
+                .find(|(path, _)| *path == "a.rs")
+                .map(|(_, slots)| slots.len()),
+            Some(2)
+        );
+        // Semble 0.9.0: a.rs's second chunk (0.8 x 0.3 = 0.24) falls below b.rs (0.3); 0.8.0's halving kept it above.
+        assert_eq!(rerank(&code, &[(0, 1.0), (1, 0.8), (2, 0.3)]), [0, 2, 1]);
     }
 
     #[test]

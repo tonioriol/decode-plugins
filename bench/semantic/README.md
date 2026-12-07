@@ -3,7 +3,7 @@
 Decode Semantic started as a Rust port of [MinishLab Semble](https://github.com/MinishLab/semble) ([`engine/`](../../engine)) and has been improved since. This page has three measurements, each tagged with the engine version it comes from:
 
 - speed and memory on real data, against Python Semble 0.7.3;
-- ranking quality on Semble's own benchmark, and on questions about memory entries;
+- ranking quality on Semble's own benchmark, against Python Semble 0.9.0, and on questions about memory entries;
 - an earlier in-process run of Semble's benchmark, kept as a dated record.
 
 ## Real data: speed and memory
@@ -28,36 +28,42 @@ Python Semble 0.7.3 against Decode Semantic, 2026-12-06. Both run as their own s
 
 ## Code quality: Semble's benchmark
 
-[Semble's own benchmark](https://github.com/MinishLab/semble/tree/a1ba6c18a4b0a58a3d1a15217d64bc92678d1d9d/benchmarks), 63 repositories, 1,251 queries, 19 languages. Scoring and queries come unchanged from upstream commit `a1ba6c18`.
+[Semble's own benchmark](https://github.com/MinishLab/semble/tree/22a6c4c6ec1a35ada3ac9dac7682df26f302576c/benchmarks), 63 repositories, 1,251 queries, 19 languages. Scoring and queries come unchanged from upstream: commit `22a6c4c6` (Semble 0.9.0) for the v0.1.8 and Python Semble 0.9.0 rows, run on one machine on 2026-12-07; commit `a1ba6c18` (Semble 0.7.3) for the older rows. Decode Semantic v0.1.7 scores the same on both commits.
 
-v0.1.5 was tuned on this benchmark. The 63 repositories are split by hash, within each language, into 42 development repositories, used while tuning, and 21 held-out repositories, held back from it. Both splits score Decode Semantic v0.1.5, v0.1.6 and v0.1.7 above Python Semble 0.7.3:
+v0.1.5 was tuned on this benchmark. The 63 repositories are split by hash, within each language, into 42 development repositories, used while tuning, and 21 held-out repositories, held back from it. Both splits score Decode Semantic v0.1.8 above Python Semble 0.9.0 with its default models (the Shimmer sparse model and `blink-code-16M-int8`); Decode Semantic keeps `potion-code-16M-v2` and BM25:
 
 | NDCG@10 | 42 development repositories | 21 held-out repositories |
 | --- | ---: | ---: |
-| Python Semble 0.7.3 | 0.8515 | 0.8611 |
+| Decode Semantic v0.1.8 | 0.8656 | 0.8741 |
+| Python Semble 0.9.0 | 0.8496 | 0.8677 |
 | Decode Semantic v0.1.5, v0.1.6 and v0.1.7 | 0.8633 | 0.8723 |
+| Python Semble 0.7.3 | 0.8515 | 0.8611 |
 | Decode Semantic v0.1.4 (start of the tuning) | 0.8516 | 0.8586 |
 
-v0.1.5 embeds each code chunk with the words of its file path, fuses the two rankings with reciprocal rank fusion (k 40) and a 2× definition boost, and lets keyword search offer three times as many candidates.
+v0.1.8 takes two ranking changes from Semble 0.9.0: each further chunk of the same file is weighted 0.3 instead of 0.5, and the keyword index repeats the file name three times instead of twice. v0.1.5 embeds each code chunk with the words of its file path, fuses the two rankings with reciprocal rank fusion (k 40) and a 2× definition boost, and lets keyword search offer three times as many candidates.
 
 Scores on all 63 repositories together:
 
 | NDCG@10 | Score |
 | --- | ---: |
+| Decode Semantic v0.1.8 | 0.8685 |
 | Decode Semantic v0.1.6 and v0.1.7 | 0.8663 |
+| Python Semble 0.9.0 | 0.8556 |
 | Python Semble 0.7.3 | 0.8547 |
 | Decode Semantic v0.1.3 | 0.8539 |
 | Decode Semantic v0.1.2 | 0.8514 |
 | Decode Semantic, engine of 2026-11-19 | 0.8513 |
 
 - Decode Semantic indexes docs by default. The answers label code only, so a README ranked first costs NDCG; with docs turned off it scored 0.8553 on the engine of 2026-11-19 (above Semble's 0.8547). That code-only score was not re-measured on v0.1.3 or later.
-- Python Semble's all-63 score is from the run of 2026-11-19; the corpus, queries and Semble version are unchanged.
+- By query category (architecture / semantic / symbol), v0.1.8 scores 0.8208 / 0.8614 / 0.9705 and Python Semble 0.9.0 0.8050 / 0.8532 / 0.9494.
+- On the benchmark's own speed mode, same run, v0.1.8 indexes a repository in 95 ms (cold, median) and answers in 0.19 ms (warm p50); Python Semble 0.9.0 takes 127 ms and 0.69 ms. The real-data speed and memory table above is from v0.1.6 against Python Semble 0.7.3; v0.1.8 changes ranking only.
+- Python Semble 0.7.3's all-63 score is from the run of 2026-11-19.
 
 ## Memory ranking
 
 Questions about the author's own memory entries, each labelled with the entry (and, where known, the lines) that answers it, scored with span-aware NDCG@10. 117 development queries, used while tuning, and 83 blind holdout queries, held back from it. The entries and questions are private.
 
-| NDCG@10 | Decode Semantic v0.1.2 | Decode Semantic v0.1.3 | Decode Semantic v0.1.5, v0.1.6 and v0.1.7 |
+| NDCG@10 | Decode Semantic v0.1.2 | Decode Semantic v0.1.3 | Decode Semantic v0.1.5 to v0.1.8 |
 | --- | ---: | ---: | ---: |
 | 117 development queries | 0.68 | 0.80 | 0.8119 |
 | 83 blind holdout queries | 0.78 | 0.86 | 0.8679 |
