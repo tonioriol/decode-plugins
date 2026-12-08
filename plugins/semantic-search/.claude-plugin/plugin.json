@@ -1,6 +1,6 @@
 {
   "name": "semantic-search",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Semantic code search for the current project by default. Optional scan roots index ALL SOURCE CODE, unlike scans limited to memory entries. Broad cold scans can take minutes and use substantial disk space.",
   "author": {
     "name": "tonioriol"

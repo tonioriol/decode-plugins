@@ -38,9 +38,13 @@ COMMAND_TOOLS = {"execute_command", "Bash"}
 # `git ... commit` within one simple command; `pre-commit`, `commit-msg` and
 # paths do not count.
 GIT_COMMIT = re.compile(r"(?<![\w./-])git(?![\w./-])[^\n;&|]*?(?<![\w./-])commit(?![\w./-])")
-FOLDER = re.compile(r"/?(?:[A-Za-z0-9_.-]+/)*memory/\d{14}-[A-Za-z0-9-]+")
+# Entry folders: timestamped (20261010080000-feature) or plain (batch-cooling);
+# only names that are real folders count, below.
+FOLDER = re.compile(r"/?(?:[A-Za-z0-9_.-]+/)*memory/[A-Za-z0-9][A-Za-z0-9_-]*")
 # A bare folder name, from a command run inside memory/.
-MEMORY_RELATIVE_FOLDER = re.compile(r"(?<![\w./-])\d{14}-[A-Za-z0-9-]+")
+MEMORY_RELATIVE_FOLDER = re.compile(r"(?<![\w./-])[A-Za-z0-9][A-Za-z0-9_-]*(?=/)|(?<![\w./-])\d{14}-[A-Za-z0-9-]+")
+# `cd memory && ...`: the rest of the command runs inside memory/.
+CD_MEMORY = re.compile(r"(?:^|[;&|(]\s*)cd\s+([^\s;&|]*memory)/?(?=\s|$|[;&|)])")
 
 messages = transcript_messages(transcript)
 
@@ -63,6 +67,9 @@ for message in messages:
             name, params = item.get("name"), item.get("input") or {}
             if name in COMMAND_TOOLS or name in EDIT_TOOLS:
                 base = os.path.join(workspace, params.get("cwd") or workspace) if name in COMMAND_TOOLS else workspace
+                cd = CD_MEMORY.search(params.get("command") or "") if name in COMMAND_TOOLS else None
+                if cd:
+                    base = os.path.join(base, cd.group(1))
                 folders.update(os.path.normpath(os.path.join(base, path))
                                for path in FOLDER.findall(json.dumps(params)))
                 if os.path.basename(os.path.normpath(base)) == "memory":

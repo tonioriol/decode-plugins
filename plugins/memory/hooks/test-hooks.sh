@@ -9,6 +9,7 @@ tmp=$(mktemp -d "$fixtures_root/fixtures.XXXXXX")
 T="$tmp/transcript.jsonl"
 F=20261010080000-feature   # this chat's feature folder
 G=20261010080000-other     # another agent's feature folder
+P=batch-cooling            # an entry folder without a timestamp
 E=1790000000               # base epoch seconds; fixture times are offsets from it
 pass=0 fail=0 n=0 resets=0
 
@@ -16,10 +17,10 @@ pass=0 fail=0 n=0 resets=0
 # "mono" = memory/ is tracked by the project repository (single repository).
 layout() {
 	ws="$tmp/ws-$1-$resets"
-	mkdir -p "$ws/memory/$F" "$ws/memory/$G"
+	mkdir -p "$ws/memory/$F" "$ws/memory/$G" "$ws/memory/$P"
 	if [[ $1 == split ]]; then git -C "$ws" init -q; git -C "$ws/memory" init -q; repo="$ws/memory"
 	else git -C "$ws" init -q; repo="$ws"; fi
-	echo seed >"$ws/memory/$F/context.md"; echo seed >"$ws/memory/$G/context.md"
+	echo seed >"$ws/memory/$F/context.md"; echo seed >"$ws/memory/$G/context.md"; echo seed >"$ws/memory/$P/context.md"
 	git_commit 0 memory
 }
 git_commit() { # offset-seconds path...
@@ -95,6 +96,11 @@ for L in split mono; do
 	check "$L: flush of an unnamed folder does not release" "$(compact)" "$B"
 	reset $L; code_commit 10; edit 15 "memory/$F/context.md"; flush 20
 	check "$L: edit-tool flush then commit releases" "$(compact)" ""
+	reset $L; code_commit 10
+	cmd 20 "cd memory && echo x >> $P/context.md && git add $P/context.md && git commit -q -m record"; flush 20 $P
+	check "$L: cd memory commit of a plain folder releases" "$(compact)" ""
+	reset $L; code_commit 10; cmd 20 "cd memory && git commit -q -m record"; flush 20 $P
+	check "$L: cd memory commit naming no folder blocks" "$(compact)" "$B"
 done
 
 # The chat may be rooted above the repository holding its memory entries.

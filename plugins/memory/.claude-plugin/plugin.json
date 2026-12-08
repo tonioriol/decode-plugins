@@ -1,6 +1,6 @@
 {
   "name": "memory",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Durable memory entries, recall, and lifecycle reminders.",
   "author": {
     "name": "tonioriol"
