@@ -158,6 +158,8 @@ reset; edit 10 "memory/$F/context.md"
 check "memory-only edit is not work" "$(compact)" ""
 reset; edit 10 .agent-runs/triage/notes.md
 check "agent working-file edit is not work" "$(compact)" ""
+reset; edit 10 .scratch/triage/notes.md
+check "scratch-file edit is not work" "$(compact)" ""
 reset; edit 10 "$ws/tmp/run.log"
 check "tmp working-file edit is not work" "$(compact)" ""
 reset; edit 10 src/a.ts unchanged

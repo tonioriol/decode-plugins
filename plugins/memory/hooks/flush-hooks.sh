@@ -48,8 +48,8 @@ CD_MEMORY = re.compile(r"(?:^|[;&|(]\s*)cd\s+([^\s;&|]*memory)/?(?=\s|$|[;&|)])"
 
 messages = transcript_messages(transcript)
 
-# Memory, other docs and agent working files (.agent-runs/, tmp/) are not work.
-NOT_WORK = [os.path.join(workspace, folder) for folder in ("memory", "docs", ".agent-runs", "tmp")]
+# Memory, other docs and agent scratch (.scratch/, legacy .agent-runs/ and tmp/) are not work.
+NOT_WORK = [os.path.join(workspace, folder) for folder in ("memory", "docs", ".scratch", ".agent-runs", "tmp")]
 
 def is_work(path):
     path = os.path.normpath(os.path.join(workspace, path))
