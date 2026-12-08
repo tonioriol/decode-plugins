@@ -43,7 +43,7 @@ const SATURATION_THRESHOLD: usize = 1;
 /// Semble `_FILE_SATURATION_DECAY` (0.9.0).
 const SATURATION_DECAY: f64 = 0.3;
 /// Documentation chunks weigh this much in a search that also covers code, where the question is usually about code.
-const DOC_IN_CODE_PENALTY: f64 = 0.8;
+const DOC_IN_CODE_PENALTY: f64 = 0.6;
 /// Per-file saturation without code: a notes file holds many separate entries, so each further section of it is
 /// discounted less than a code file's further chunks.
 const NOTES_SATURATION_DECAY: f64 = 0.75;

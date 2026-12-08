@@ -12,7 +12,7 @@ The `semantic-search` plugin gives the agent a `project_search` tool that finds 
 | Warm search, median | 4.69 ms | 1.17 ms | 4.0× faster |
 | Index on disk | 153 MB | 84 MB | 1.8× smaller |
 
-On a 434 MB corpus of past chats, idle memory drops from 5,263 to 447 MB (11.8×). Ranking on Semble's own benchmark, NDCG@10, v0.1.8 against Python Semble 0.9.0 with its default models: 0.8741 against 0.8677 on 21 held-out repositories, 0.8656 against 0.8496 on the 42 used while tuning. Speed and memory measured on v0.1.6 against Python Semble 0.7.3. [Benchmark and method](bench/semantic).
+On a 434 MB corpus of past chats, idle memory drops from 5,263 to 447 MB (11.8×). Ranking on Semble's own benchmark, NDCG@10, v0.1.11 against Python Semble 0.9.0 with its default models: 0.8752 against 0.8677 on 21 held-out repositories, 0.8663 against 0.8496 on the 42 used while tuning. Speed and memory measured on v0.1.6 against Python Semble 0.7.3. [Benchmark and method](bench/semantic).
 
 Also on the same engine:
 
@@ -48,7 +48,7 @@ For memory entries too, add `codex plugin add memory@decode-plugins`. The search
 ## OpenCode
 
 ```sh
-git clone --branch v0.1.10 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
+git clone --branch v0.1.11 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
 ```
 
 1. Merge [opencode-v1.json](clients/opencode/opencode-v1.json) (OpenCode 1.x) or [opencode-v2.json](clients/opencode/opencode-v2.json) (2.x) into `~/.config/opencode/opencode.json`, or `opencode.json` in the project. Replace `/absolute/path/to/decode-plugins` with the clone path.
