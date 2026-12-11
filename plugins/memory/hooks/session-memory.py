@@ -54,13 +54,8 @@ def search(text, folder, workspace):
     expand = lambda value: str(value).replace('${CLAUDE_PLUGIN_ROOT}', str(root))
     cmd = [expand(server['command']), *(expand(arg) for arg in server.get('args', ()))]
     env = dict(os.environ, CLAUDE_PROJECT_DIR=workspace)
-    # Scope the SessionStart lookup to this workspace so broad scan roots never slow down session startup.
-    env.pop('DECODE_PLUGINS_SCAN_ROOT', None)
-    env.pop('DECODE_PLUGINS_SCAN_ROOT_2', None)
-    for key, value in server.get('env', {}).items():
-        expanded = expand(value)
-        if '${' not in expanded:
-            env[key] = expanded
+    # SessionStart only looks up this workspace, not other projects from the harness's sessions.
+    env.pop('DECODE_PLUGINS_HARNESS', None)
 
     timeout = float(os.environ.get('MEMORY_SESSION_NOTES_TIMEOUT', '6'))
     proc = subprocess.Popen(cmd, cwd=workspace, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

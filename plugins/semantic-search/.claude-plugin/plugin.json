@@ -1,7 +1,7 @@
 {
   "name": "semantic-search",
-  "version": "0.1.11",
-  "description": "Semantic code search for the current project by default. Optional scan roots index ALL SOURCE CODE, unlike scans limited to memory entries. Broad cold scans can take minutes and use substantial disk space.",
+  "version": "0.1.12",
+  "description": "Semantic code search for the current project by default. Optional scan roots index all source code. Broad cold scans can take minutes and use substantial disk space.",
   "author": {
     "name": "tonioriol"
   },
@@ -9,13 +9,13 @@
     "scan_root": {
       "type": "directory",
       "title": "Additional project root",
-      "description": "Optional folder to index ALL SOURCE CODE, not a cross-project memory scan. Cold searches can take minutes. Leave empty for current-project-only search.",
+      "description": "Optional folder to index all source code. Cold searches can take minutes. Leave empty for current-project-only search.",
       "default": ""
     },
     "scan_root_2": {
       "type": "directory",
       "title": "Second additional project root",
-      "description": "Optional folder to index ALL SOURCE CODE, not a cross-project memory scan. Cold searches can take minutes. Leave empty for current-project-only search.",
+      "description": "Optional folder to index all source code. Cold searches can take minutes. Leave empty for current-project-only search.",
       "default": ""
     }
   }

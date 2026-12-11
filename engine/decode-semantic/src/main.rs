@@ -16,7 +16,7 @@ const USAGE: &str = "usage:
   decode-semantic search <query> [--path <dir>]... [--limit <n>] [--docs-only] [--json] [--storage <dir>] [--index <dir>]
   decode-semantic mcp [<dir>...] [--docs-only] [--storage <dir>] [--index <dir>]
   decode-semantic serve --storage <dir> [--index <dir>] [--tool <name>] [--description <text>] [--scan <dir>]...
-      [--depth <n>] [--skip <name>]... [--project <dir>]... --folder <name>[=<boost>]... [--docs-only] [--current-boost <x>]
+      [--depth <n>] [--skip <name>]... [--project <dir>]... [--claude-projects <dir> | --codex-sessions <dir>] --folder <name>[=<boost>]... [--docs-only] [--current-boost <x>]
   decode-semantic model [--storage <dir>]
 
 search   rank the chunks of the files under each --path (default: the current folder) for a query

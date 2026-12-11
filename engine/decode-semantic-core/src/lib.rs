@@ -13,6 +13,7 @@ mod languages;
 mod latest;
 mod mapped_file;
 pub mod model_assets;
+pub mod project_history;
 pub mod quant;
 mod ranking;
 mod rerank;

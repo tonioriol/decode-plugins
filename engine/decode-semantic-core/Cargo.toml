@@ -1,7 +1,7 @@
 [package]
 name = "decode-semantic-core"
 description = "Semantic code search engine: tree-sitter chunks, model2vec embeddings, BM25 and hybrid ranking (Decode Semantic, a Rust port of MinishLab Semble)."
-version = "0.1.11"
+version = "0.1.12"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -67,15 +67,13 @@ globset = "0.4"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tempfile = "3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 kqueue = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 inotify = { workspace = true }
-
-[dev-dependencies]
-tempfile = "3"
 
 [build-dependencies]
 cc = "1"

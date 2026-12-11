@@ -1,23 +1,22 @@
 {
   "name": "memory",
-  "version": "0.1.11",
-  "description": "Durable memory entries, recall, and lifecycle reminders. Optional scan roots perform cross-project memory scans (memory/ only), not source-code indexing.",
+  "version": "0.1.12",
+  "description": "Durable memory entries, recall, and lifecycle reminders.",
   "mcpServers": {
     "memory": {
       "type": "stdio",
       "command": "bash",
       "args": [
         "-c",
-        "exec \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.11/scripts/server.sh\""
+        "exec env DECODE_PLUGINS_HARNESS=codex \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.12/scripts/server.sh\""
       ],
       "env_vars": [
         "CODEX_HOME",
         "HOME",
         "PATH",
+        "XDG_CONFIG_HOME",
         "XDG_CACHE_HOME",
         "GH_CONFIG_DIR",
-        "DECODE_PLUGINS_SCAN_ROOT",
-        "DECODE_PLUGINS_SCAN_ROOT_2",
         "DECODE_PLUGINS_DATA",
         "TMPDIR"
       ],
@@ -32,7 +31,7 @@
       "command": "bash",
       "args": [
         "-c",
-        "exec env DECODE_PLUGINS_HARNESS=codex \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.11/scripts/chats-server.sh\""
+        "exec env DECODE_PLUGINS_HARNESS=codex \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.12/scripts/chats-server.sh\""
       ],
       "env_vars": [
         "CODEX_HOME",

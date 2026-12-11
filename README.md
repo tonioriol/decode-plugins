@@ -48,7 +48,7 @@ For memory entries too, add `codex plugin add memory@decode-plugins`. The search
 ## OpenCode
 
 ```sh
-git clone --branch v0.1.11 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
+git clone --branch v0.1.12 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
 ```
 
 1. Merge [opencode-v1.json](clients/opencode/opencode-v1.json) (OpenCode 1.x) or [opencode-v2.json](clients/opencode/opencode-v2.json) (2.x) into `~/.config/opencode/opencode.json`, or `opencode.json` in the project. Replace `/absolute/path/to/decode-plugins` with the clone path.
@@ -75,10 +75,13 @@ Only the session-start hook is wired up; Cursor's stop and compaction hooks can'
 
 ## Configuration
 
-**Scope.** Both tools search the current project only. To search more, set up to two extra roots: `scan_root` and `scan_root_2` in `/plugin` config on Claude Code, or `DECODE_PLUGINS_SCAN_ROOT` and `DECODE_PLUGINS_SCAN_ROOT_2` in the environment elsewhere. Set them per plugin:
+**Memory projects.** The current repository is always included. Claude Code and Codex also use their own session history, treating subdirectories of one checkout as the same project. Other clients use only the current project. A project is searched only if it exists and has a `memory/` directory; the plugin does not scan parent directories to find more.
 
-- memory reads only `memory/` folders, so a parent folder of all your projects is cheap.
-- semantic-search indexes all source code under the root. A big folder takes minutes and disk space the first time.
+To add projects to one client, list their absolute paths, one per line, in `~/.claude/memory-projects.txt` or `~/.codex/memory-projects.txt` (`CLAUDE_CONFIG_DIR` and `CODEX_HOME` overrides apply). Restart the MCP server after editing.
+
+**Optional Decode integration:** put `@decode` on its own line in that client's list to include projects added to Decode in VS Code and workspaces in its listed History. This makes their notes searchable **even if you have never opened those projects in that client**. Without `@decode`, the plugin does not read Decode's project list.
+
+Code search defaults to the current project. To index more source code, set `scan_root` and `scan_root_2` in the semantic-search plugin's Claude Code settings, or `DECODE_PLUGINS_SCAN_ROOT` and `DECODE_PLUGINS_SCAN_ROOT_2` elsewhere. Large roots take more time and disk space on the first run.
 
 **Past sessions.** On Claude Code and Codex, memory's `search_chats` searches that harness's own past sessions (`~/.claude/projects` or `~/.codex/sessions`). Only user and assistant text is indexed: no tool calls, tool output or reasoning. The text extract and its index live in the plugin's data folder, about twice the size of that text, and refresh every 30 seconds while a session runs. Measured on 14,562 of the author's sessions (429 MB of text) with a build just before v0.1.2: the first search, which builds the index, takes 56 s; later ones about 2.6 ms; 550 MB of memory when idle.
 

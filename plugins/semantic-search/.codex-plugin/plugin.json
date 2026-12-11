@@ -1,14 +1,14 @@
 {
   "name": "semantic-search",
-  "version": "0.1.11",
-  "description": "Semantic code search for the current project by default. Optional scan roots index ALL SOURCE CODE, unlike scans limited to memory entries. Broad cold scans can take minutes and use substantial disk space.",
+  "version": "0.1.12",
+  "description": "Semantic code search for the current project by default. Optional scan roots index all source code. Broad cold scans can take minutes and use substantial disk space.",
   "mcpServers": {
     "semantic-search": {
       "type": "stdio",
       "command": "bash",
       "args": [
         "-c",
-        "exec \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/semantic-search/0.1.11/scripts/server.sh\""
+        "exec \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/semantic-search/0.1.12/scripts/server.sh\""
       ],
       "env_vars": [
         "CODEX_HOME",

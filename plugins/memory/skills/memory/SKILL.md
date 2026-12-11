@@ -29,9 +29,10 @@ listing gives recency. Update the matching feature when one exists. Store
 memory in the root workspace, not a reclone or worktree.
 
 The memory plugin's `search` MCP tool searches the current project's `memory/`
-entries by meaning (not `artifacts/` evidence folders, `docs/` or code). Additional projects are included only
-when scan roots are configured. Pass `workspace` so the current project ranks
-first, or `project` to search only one configured project.
+entries by meaning (not `artifacts/` evidence folders, `docs/` or code). Claude Code
+and Codex also search projects from their own session history and any projects the user added
+to that client. Pass `workspace` so the current project ranks first, or `project` to search only
+one configured project.
 
 - Ticketless: `<timestamp>-<slug>/`
 - Ticket-backed: `<timestamp>-<ticket-id-lowercase>-<slug>/` — secondary

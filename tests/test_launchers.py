@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import sqlite3
+import sys
 import subprocess
 import tempfile
 import time
@@ -13,7 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / '.agent-runs' / 'launcher-tests'
 FIXTURES.mkdir(parents=True, exist_ok=True)
-RELEASE = 'v0.1.11'
+RELEASE = 'v0.1.12'
 ASSET = 'decode-semantic-aarch64-apple-darwin'
 FAKE_BINARY = b'#!/usr/bin/env python3\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n'
 # Writes the release files the way gh (into --dir) or curl (to -o) would, logging each call.
@@ -47,6 +49,7 @@ class Launchers(unittest.TestCase):
         self.bin.mkdir()
         self.project = self.root / 'project with spaces'
         self.project.mkdir()
+        subprocess.run(['git', 'init', '-q', str(self.project)], check=True)
         self.log = self.root / 'downloads'
         self.env = dict(os.environ, HOME=str(self.home), PATH=str(self.bin) + ':' + os.environ['PATH'],
                         CLAUDE_PLUGIN_DATA=str(self.root / 'plugin data'), DOWNLOAD_LOG=str(self.log),
@@ -174,10 +177,39 @@ class Launchers(unittest.TestCase):
 
     def test_scan_roots_are_single_arguments_without_shell_evaluation(self):
         roots = ['/projects/space here', '/projects/$(touch unwanted)']
-        for plugin in ('semantic-search', 'memory'):
-            args = self.args(plugin, DECODE_PLUGINS_SCAN_ROOT=roots[0], DECODE_PLUGINS_SCAN_ROOT_2=roots[1])
-            self.assertEqual(self.values(args, '--scan'), roots)
+        env = dict(DECODE_PLUGINS_SCAN_ROOT=roots[0], DECODE_PLUGINS_SCAN_ROOT_2=roots[1])
+        self.assertEqual(self.values(self.args('semantic-search', **env), '--scan'), roots)
+        manifest = json.loads((ROOT / 'plugins/memory/.mcp.json').read_text())['mcpServers']['memory']
+        config = self.home / 'custom'
+        config.mkdir()
+        (config / 'memory-projects.txt').write_text('\n'.join(roots))
+        args = self.args('memory', **manifest['env'], CLAUDE_CONFIG_DIR=str(config), **env)
+        self.assertEqual(self.values(args, '--project'), [str(self.project), *sorted(roots)])
+        self.assertNotIn('--scan', args)
+        self.assertEqual(self.values(args, '--claude-projects'), [str(self.home / 'custom/projects')])
         self.assertFalse((self.project / 'unwanted').exists())
+
+    def test_decode_project_sharing_is_opt_in_for_each_client(self):
+        base = self.home / ('Library/Application Support' if sys.platform == 'darwin' else '.config')
+        storage = base / 'Code/User/globalStorage/ultra.decode'
+        (storage / 'config').mkdir(parents=True)
+        (storage / 'config/global-state.json').write_text(json.dumps({'addedProjects': ['/added project']}))
+        with sqlite3.connect(str(storage / 'history.db')) as conn:
+            conn.execute('CREATE TABLE tasks(listed INTEGER, record TEXT)')
+            conn.executemany('INSERT INTO tasks VALUES (?, ?)', [(listed, json.dumps({'workspace': path}))
+                             for listed, path in [(1, '/history'), (1, '/added project'), (0, '/removed')]])
+        for client, var in [('claude', 'CLAUDE_CONFIG_DIR'), ('codex', 'CODEX_HOME')]:
+            config = self.home / client
+            config.mkdir()
+            projects = config / 'memory-projects.txt'
+            def selected():
+                env = {var: str(config), 'DECODE_PLUGINS_HARNESS': client}
+                return self.values(self.args('memory', **env), '--project')
+            projects.write_text('/manual')
+            self.assertEqual(selected(), [str(self.project), '/manual'], 'Decode must be opt-in per client')
+            projects.write_text('/manual\n@decode\n')
+            self.assertEqual(selected(), [str(self.project), '/added project', '/history', '/manual'],
+                             'include added projects and only listed History when enabled')
 
     def test_explicit_project_directory_overrides_process_working_directory(self):
         project = self.root / 'explicit project'
@@ -203,6 +235,9 @@ class Launchers(unittest.TestCase):
             self.assertEqual(self.values(args, '--project'), [str(self.project)])
             self.assertEqual(self.values(args, '--storage'), [str(self.root / 'shared data' / plugin)])
             self.assertEqual(self.values(args, '--tool'), ['search' if plugin == 'memory' else 'project_search'])
+            if plugin == 'memory':
+                self.assertEqual(self.values(args, '--codex-sessions'), [str(codex_home / 'sessions')])
+                self.assertNotIn('--scan', args)
 
     def test_concurrent_downloads_install_a_complete_binary(self):
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:

@@ -219,7 +219,7 @@ for line in sys.stdin:
         if os.path.exists('$tmp/engine-fails'): sys.exit(1)
         a = dict(m['params']['arguments'])
         a['_env_project'] = os.environ.get('CLAUDE_PROJECT_DIR', '')
-        a['_env_scan'] = os.environ.get('DECODE_PLUGINS_SCAN_ROOT', '')
+        a['_env_harness'] = os.environ.get('DECODE_PLUGINS_HARNESS', '')
         open('$tmp/engine-args', 'a').write(json.dumps(a) + '\n')
         hits = ['$ws/memory/$F/plan.md', '$ws/memory/$F/context.md', '$ws/memory/$G/context.md', '$ws/docs/x.md', '$ws/memory/gone/context.md', '$ws/memory/$H/context.md', '$ws/memory/$I/context.md']
         text = f'{len(hits)} results:\n\n' + ''.join(f'{i}. [proj] {h}:1-9 (score 0.02)\nbody\n\n' for i, h in enumerate(hits, 1))
@@ -236,8 +236,7 @@ cat >"$plug/.mcp.json" <<'EOF'
       "type": "stdio",
       "command": "${CLAUDE_PLUGIN_ROOT}/scripts/server.sh",
       "env": {
-        "DECODE_PLUGINS_SCAN_ROOT": "${user_config.scan_root}",
-        "DECODE_PLUGINS_SCAN_ROOT_2": "${user_config.scan_root_2}"
+        "DECODE_PLUGINS_HARNESS": "claude"
       }
     }
   }
@@ -249,14 +248,14 @@ ws_mem_real=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "
 
 # Startup with prompt
 : >"$tmp/engine-args"
-out=$(DECODE_PLUGINS_SCAN_ROOT=/ignored-root jq -cn --arg c "$ws" '{session_id:"root",root_session_id:"root",cwd:$c,source:"startup",prompt:"why is it slow"}' | "$sindex")
+out=$(jq -cn --arg c "$ws" '{session_id:"root",root_session_id:"root",cwd:$c,source:"startup",prompt:"why is it slow"}' | DECODE_PLUGINS_HARNESS=codex "$sindex")
 check "memory startup: heading present" "$out" "Matching memory entries for this conversation"
 check "memory startup: up to 3 folders, deduplicated, with titles" "$(sed -n '/^Matching memory entries/,$p' <<<"$out" | grep '^- ')" "- memory/$F/context.md (Feature title)
 - memory/$G/context.md
 - memory/$H/context.md (Third title)"
 check "memory startup: no docs, plans, gone or 4th entry" "$(sed -n '/^Matching memory entries/,$p' <<<"$out" | grep -c -E "gone|docs/|plan\.md|$I" || true)" "0"
 check "memory startup: query, workspace and path sent to server" "$(jq -r '[.query, .workspace, .path] | join(" | ")' <<<"$(last_arg)")" "why is it slow | $ws | $ws_mem_real"
-check "memory startup: plugin root expanded, project dir set, scan root stripped" "$(jq -r '[._env_project, ._env_scan] | join("|")' <<<"$(last_arg)")" "$ws|"
+check "memory startup: plugin root expanded, project dir set, history disabled" "$(jq -r '[._env_project, ._env_harness] | join("|")' <<<"$(last_arg)")" "$ws|"
 
 # Startup without prompt (or blank prompt): open work stays, no matching entries, server not called
 : >"$tmp/engine-args"

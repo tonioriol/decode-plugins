@@ -12,10 +12,11 @@
 //!
 //! ```text
 //! decode-semantic serve --storage <dir> [--index <dir>] [--tool search] [--description <text>] [--scan <dir>]...
-//!     [--depth 3] [--skip <name>]... [--project <dir>]... --folder <name>[=<boost>]... [--docs-only]
+//!     [--depth 3] [--skip <name>]... [--project <dir>]... [--claude-projects <dir> | --codex-sessions <dir>] --folder <name>[=<boost>]... [--docs-only]
 //!     [--current-boost 1.5]
 //! ```
 
+use decode_semantic_core::project_history::ProjectHistory;
 use std::fs;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -30,7 +31,7 @@ use crate::mcp::{DEFAULT_LIMIT, MAX_LIMIT, Notifier};
 use crate::model::ensure_model;
 
 /// How to call `decode-semantic serve`.
-pub const USAGE: &str = "decode-semantic serve --storage <dir> [--index <dir>] [--tool <name>] [--description <text>] [--scan <dir>]... [--depth <n>] [--skip <name>]... [--project <dir>]... --folder <name>[=<boost>]... [--docs-only] [--current-boost <x>]";
+pub const USAGE: &str = "decode-semantic serve --storage <dir> [--index <dir>] [--tool <name>] [--description <text>] [--scan <dir>]... [--depth <n>] [--skip <name>]... [--project <dir>]... [--claude-projects <dir> | --codex-sessions <dir>] --folder <name>[=<boost>]... [--docs-only] [--current-boost <x>]";
 
 /// One folder searched in every project, and how much its results weigh.
 #[derive(Debug, Clone, PartialEq)]
@@ -50,6 +51,7 @@ pub struct Options {
     depth: usize,
     skip: Vec<String>,
     projects: Vec<PathBuf>,
+    project_history: Option<ProjectHistory>,
     /// The first one marks a directory as a project.
     folders: Vec<Folder>,
     docs_only: bool,
@@ -76,10 +78,12 @@ pub fn parse_args(args: &[String], home: &Path) -> Result<Options, String> {
         depth: 3,
         skip: Vec::new(),
         projects: Vec::new(),
+        project_history: None,
         folders: Vec::new(),
         docs_only: false,
         current_boost: 1.5,
     };
+    let mut history = None;
     let mut words = args.iter();
     while let Some(word) = words.next() {
         let mut value = || {
@@ -94,6 +98,9 @@ pub fn parse_args(args: &[String], home: &Path) -> Result<Options, String> {
             "--tool" => options.tool = value()?,
             "--description" => options.description = value()?,
             "--scan" => options.scan.push(expand_home(&value()?, home)),
+            "--claude-projects" | "--codex-sessions" => {
+                history = Some((word.as_str(), expand_home(&value()?, home)));
+            }
             "--project" => options.projects.push(expand_home(&value()?, home)),
             "--skip" => options.skip.push(value()?),
             "--depth" => {
@@ -135,6 +142,10 @@ pub fn parse_args(args: &[String], home: &Path) -> Result<Options, String> {
     if options.folders.is_empty() {
         return Err("at least one --folder is required".to_owned());
     }
+    options.project_history = history.map(|(flag, root)| match flag {
+        "--claude-projects" => ProjectHistory::claude(root, &options.storage),
+        _ => ProjectHistory::codex(root, &options.storage),
+    });
     Ok(options)
 }
 
@@ -159,9 +170,15 @@ fn discover(options: &Options, home: &Path) -> Vec<Project> {
     let Some(marker) = options.folders.first() else {
         return Vec::new();
     };
+    let history = options
+        .project_history
+        .as_ref()
+        .map(ProjectHistory::projects)
+        .unwrap_or_default();
     let mut candidates: Vec<(PathBuf, String)> = options
         .projects
         .iter()
+        .chain(&history)
         .map(|dir| {
             let name = if dir == home {
                 "home".to_owned()
@@ -628,6 +645,36 @@ mod tests {
         ]);
         words.extend(args(extra));
         parse_args(&words, home).unwrap()
+    }
+
+    #[test]
+    fn plugin_session_projects_are_added_to_explicit_folders() {
+        let home = tempfile::tempdir().unwrap();
+        let root = home.path().canonicalize().unwrap();
+        for project in ["current", "previous", "unrelated"] {
+            write(&root, &format!("{project}/memory/note.md"), "note");
+        }
+        write(
+            &root,
+            "sessions/day/rollout-one.jsonl",
+            &json!({"type":"session_meta", "payload": {"cwd":root.join("previous")}}).to_string(),
+        );
+        let options = parse_args(
+            &args(&[
+                "--storage",
+                "~/cache",
+                "--project",
+                "~/current",
+                "--codex-sessions",
+                "~/sessions",
+                "--folder",
+                "memory",
+            ]),
+            &root,
+        )
+        .unwrap();
+        let names: Vec<_> = discover(&options, &root).into_iter().map(|p| p.name).collect();
+        assert_eq!(names, ["current", "previous"]);
     }
 
     fn engine(storage: &Path) -> Engine {

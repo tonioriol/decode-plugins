@@ -4,8 +4,15 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 data=${DECODE_PLUGINS_DATA:-$HOME/.decode/plugin-data}
-args=(serve --storage "$data/memory" --project "${CLAUDE_PROJECT_DIR:-$PWD}" --folder memory --docs-only --tool search --description 'Search memory entries (memory/) by meaning for what, why, and status questions. When you know the folder or file, pass path to rank only its contents. By default only the current project is indexed; with scan roots configured, pass workspace to boost its project or project to restrict the search. Frontmatter terms such as status: active or a tag influence ranking, not filtering. Ranked results give project and file:lines; use rg for exact patterns or complete lists. If the entries do not fully answer the question, also search past chats before answering.')
-for root in "${DECODE_PLUGINS_SCAN_ROOT:-}" "${DECODE_PLUGINS_SCAN_ROOT_2:-}"; do
-  [[ -z $root ]] || args+=(--scan "$root")
-done
+cwd=${CLAUDE_PROJECT_DIR:-$PWD}
+project=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || project=$cwd
+args=(serve --storage "$data/memory" --project "$project" --folder memory --docs-only --tool search --description 'Search memory entries (memory/) by meaning for what, why, and status questions. When you know the folder or file, pass path to rank only its contents. Pass workspace to boost its project or project to restrict the search to one known project. Frontmatter terms such as status: active or a tag influence ranking, not filtering. Ranked results give project and file:lines; use rg for exact patterns or complete lists. If the entries do not fully answer the question, also search past chats before answering.')
+config=
+case ${DECODE_PLUGINS_HARNESS:-} in
+  claude) config=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; args+=(--claude-projects "$config/projects") ;;
+  codex)  config=${CODEX_HOME:-$HOME/.codex}; args+=(--codex-sessions "$config/sessions") ;;
+esac
+if [[ -n $config && -f $config/memory-projects.txt ]]; then
+  exec python3 "$here/configured-projects.py" "$config/memory-projects.txt" "$here/decode-semantic.sh" "${args[@]}" "$@"
+fi
 exec "$here/decode-semantic.sh" "${args[@]}" "$@"
