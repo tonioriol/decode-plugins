@@ -1,6 +1,6 @@
 {
   "name": "memory",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Durable memory entries, recall, and lifecycle reminders.",
   "mcpServers": {
     "memory": {
@@ -8,13 +8,12 @@
       "command": "bash",
       "args": [
         "-c",
-        "exec env DECODE_PLUGINS_HARNESS=codex \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.12/scripts/server.sh\""
+        "exec env DECODE_PLUGINS_HARNESS=codex \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.13/scripts/server.sh\""
       ],
       "env_vars": [
         "CODEX_HOME",
         "HOME",
         "PATH",
-        "XDG_CONFIG_HOME",
         "XDG_CACHE_HOME",
         "GH_CONFIG_DIR",
         "DECODE_PLUGINS_DATA",
@@ -31,7 +30,7 @@
       "command": "bash",
       "args": [
         "-c",
-        "exec env DECODE_PLUGINS_HARNESS=codex \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.12/scripts/chats-server.sh\""
+        "exec env DECODE_PLUGINS_HARNESS=codex \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/decode-plugins/memory/0.1.13/scripts/chats-server.sh\""
       ],
       "env_vars": [
         "CODEX_HOME",

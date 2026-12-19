@@ -48,7 +48,7 @@ For memory entries too, add `codex plugin add memory@decode-plugins`. The search
 ## OpenCode
 
 ```sh
-git clone --branch v0.1.12 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
+git clone --branch v0.1.13 https://github.com/tonioriol/decode-plugins.git "$HOME/decode-plugins"
 ```
 
 1. Merge [opencode-v1.json](clients/opencode/opencode-v1.json) (OpenCode 1.x) or [opencode-v2.json](clients/opencode/opencode-v2.json) (2.x) into `~/.config/opencode/opencode.json`, or `opencode.json` in the project. Replace `/absolute/path/to/decode-plugins` with the clone path.
@@ -77,9 +77,9 @@ Only the session-start hook is wired up; Cursor's stop and compaction hooks can'
 
 **Memory projects.** The current repository is always included. Claude Code and Codex also use their own session history, treating subdirectories of one checkout as the same project. Other clients use only the current project. A project is searched only if it exists and has a `memory/` directory; the plugin does not scan parent directories to find more.
 
-To add projects to one client, list their absolute paths, one per line, in `~/.claude/memory-projects.txt` or `~/.codex/memory-projects.txt` (`CLAUDE_CONFIG_DIR` and `CODEX_HOME` overrides apply). Restart the MCP server after editing.
+To add projects to one client, list their absolute paths, one per line, in `~/.claude/memory-projects.txt` or `~/.codex/memory-projects.txt` (`CLAUDE_CONFIG_DIR` and `CODEX_HOME` overrides apply). Each line is used exactly as written, spaces included; lines that don't start with `/` are ignored. The file may be a symlink, so several clients can share one list. Restart the MCP server after editing.
 
-**Optional Decode integration:** put `@decode` on its own line in that client's list to include projects added to Decode in VS Code and workspaces in its listed History. This makes their notes searchable **even if you have never opened those projects in that client**. Without `@decode`, the plugin does not read Decode's project list.
+**Upgrading from v0.1.12:** the `@decode` line no longer reads Decode's project list; it is now ignored, so projects that came only from Decode drop out of search. To keep any of them, write their absolute paths into the list.
 
 Code search defaults to the current project. To index more source code, set `scan_root` and `scan_root_2` in the semantic-search plugin's Claude Code settings, or `DECODE_PLUGINS_SCAN_ROOT` and `DECODE_PLUGINS_SCAN_ROOT_2` elsewhere. Large roots take more time and disk space on the first run.
 

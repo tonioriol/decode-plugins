@@ -12,7 +12,10 @@ case ${DECODE_PLUGINS_HARNESS:-} in
   claude) config=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; args+=(--claude-projects "$config/projects") ;;
   codex)  config=${CODEX_HOME:-$HOME/.codex}; args+=(--codex-sessions "$config/sessions") ;;
 esac
+# The client's own list of extra projects: each line holding an absolute path, taken literally, adds that project.
 if [[ -n $config && -f $config/memory-projects.txt ]]; then
-  exec python3 "$here/configured-projects.py" "$config/memory-projects.txt" "$here/decode-semantic.sh" "${args[@]}" "$@"
+  while IFS= read -r line || [[ -n $line ]]; do
+    if [[ $line == /* ]]; then args+=(--project "$line"); fi
+  done < "$config/memory-projects.txt"
 fi
 exec "$here/decode-semantic.sh" "${args[@]}" "$@"

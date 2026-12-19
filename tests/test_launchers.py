@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import shutil
 import signal
-import sqlite3
 import sys
 import subprocess
 import tempfile
@@ -15,7 +14,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / '.agent-runs' / 'launcher-tests'
 FIXTURES.mkdir(parents=True, exist_ok=True)
-RELEASE = 'v0.1.12'
+RELEASE = 'v0.1.13'
 ASSET = 'decode-semantic-aarch64-apple-darwin'
 FAKE_BINARY = b'#!/usr/bin/env python3\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n'
 # Writes the release files the way gh (into --dir) or curl (to -o) would, logging each call.
@@ -184,32 +183,25 @@ class Launchers(unittest.TestCase):
         config.mkdir()
         (config / 'memory-projects.txt').write_text('\n'.join(roots))
         args = self.args('memory', **manifest['env'], CLAUDE_CONFIG_DIR=str(config), **env)
-        self.assertEqual(self.values(args, '--project'), [str(self.project), *sorted(roots)])
+        self.assertEqual(self.values(args, '--project'), [str(self.project), *roots])
         self.assertNotIn('--scan', args)
         self.assertEqual(self.values(args, '--claude-projects'), [str(self.home / 'custom/projects')])
         self.assertFalse((self.project / 'unwanted').exists())
 
-    def test_decode_project_sharing_is_opt_in_for_each_client(self):
-        base = self.home / ('Library/Application Support' if sys.platform == 'darwin' else '.config')
-        storage = base / 'Code/User/globalStorage/ultra.decode'
+    def test_project_list_lines_are_literal_absolute_paths_and_may_be_a_symlink(self):
+        # Decode's own project list, which v0.1.12 read for an @decode line, must stay unread.
+        storage = self.home / ('Library/Application Support' if sys.platform == 'darwin' else '.config') / 'Code/User/globalStorage/ultra.decode'
         (storage / 'config').mkdir(parents=True)
         (storage / 'config/global-state.json').write_text(json.dumps({'addedProjects': ['/added project']}))
-        with sqlite3.connect(str(storage / 'history.db')) as conn:
-            conn.execute('CREATE TABLE tasks(listed INTEGER, record TEXT)')
-            conn.executemany('INSERT INTO tasks VALUES (?, ?)', [(listed, json.dumps({'workspace': path}))
-                             for listed, path in [(1, '/history'), (1, '/added project'), (0, '/removed')]])
+        quoted = '/quoted \'single\' "double" \\ trailing '
+        shared = self.root / 'shared list.txt'
+        shared.write_text('\n'.join([quoted, '  /indented', 'relative/project', '~/home-relative', '@decode', '', '/last without newline']))
         for client, var in [('claude', 'CLAUDE_CONFIG_DIR'), ('codex', 'CODEX_HOME')]:
             config = self.home / client
             config.mkdir()
-            projects = config / 'memory-projects.txt'
-            def selected():
-                env = {var: str(config), 'DECODE_PLUGINS_HARNESS': client}
-                return self.values(self.args('memory', **env), '--project')
-            projects.write_text('/manual')
-            self.assertEqual(selected(), [str(self.project), '/manual'], 'Decode must be opt-in per client')
-            projects.write_text('/manual\n@decode\n')
-            self.assertEqual(selected(), [str(self.project), '/added project', '/history', '/manual'],
-                             'include added projects and only listed History when enabled')
+            (config / 'memory-projects.txt').symlink_to(shared)
+            args = self.args('memory', **{var: str(config), 'DECODE_PLUGINS_HARNESS': client})
+            self.assertEqual(self.values(args, '--project'), [str(self.project), quoted, '/last without newline'])
 
     def test_explicit_project_directory_overrides_process_working_directory(self):
         project = self.root / 'explicit project'
