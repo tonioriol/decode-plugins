@@ -1,13 +1,14 @@
 //! Which files of a folder the index holds.
 
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 use std::{fs, io};
 
 use ignore::WalkBuilder;
 
-use crate::{Exclusions, FileStamp, detect_language, is_doc_language, is_unindexed};
+use crate::{Exclusions, FileStamp, SHEBANG_BYTES, detect_language, is_doc_language, is_unindexed};
 
 /// Semble `MAX_FILE_BYTES`: a larger file is never indexed.
 pub const MAX_FILE_BYTES: u64 = 1_000_000;
@@ -24,8 +25,16 @@ pub enum Ignores {
     Own,
 }
 
+/// The first [`SHEBANG_BYTES`] bytes of the file at `path`, for [`detect_language`]; none when it cannot be read.
+fn read_head(path: &Path) -> Vec<u8> {
+    let mut head = Vec::new();
+    fs::File::open(path)
+        .and_then(|file| file.take(SHEBANG_BYTES as u64).read_to_end(&mut head))
+        .map_or_else(|_| Vec::new(), |_| head)
+}
+
 /// The files of `root` the index may hold, by root-relative `/`-separated path, with their stamps: files of a
-/// language Semble reads, at most [`MAX_FILE_BYTES`] long, outside hidden folders and [`crate::SKIPPED_DIRS`], not ignored
+/// language Semble reads (by extension, or by shebang for a file without one), at most [`MAX_FILE_BYTES`] long, outside hidden folders and [`crate::SKIPPED_DIRS`], not ignored
 /// (`.gitignore` within the nearest Git repository; `.ignore`, `.rgignore`, `.rooignore`, `.decodeignore`; from
 /// parents too with [`Ignores::WithParents`]) and not matching `exclusions`. Only documentation files when
 /// `docs_only`. Symbolic links are not followed.
@@ -73,7 +82,7 @@ pub(crate) fn list_observing(
             continue;
         };
         let relative = relative.to_string_lossy().replace('\\', "/");
-        let Some(language) = detect_language(&relative) else {
+        let Some(language) = detect_language(&relative, || read_head(entry.path())) else {
             continue;
         };
         if (docs_only && !is_doc_language(language)) || exclusions.excludes(&relative) {
@@ -151,6 +160,29 @@ mod tests {
         assert_eq!(keys(&none, true), ["docs/guide.md"]);
         let excluded = Exclusions::new(&["docs".to_owned()]).unwrap();
         assert_eq!(keys(&excluded, false), ["out/o.rs", "src/lib.rs"]);
+    }
+
+    /// Semble 0.9.2 `test_walk_files_includes_scripts_by_shebang`: a file without an extension is listed when its
+    /// shebang names a language of the requested content.
+    #[test]
+    fn lists_scripts_without_an_extension_by_their_shebang() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(
+            root,
+            "bin/backup",
+            "#!/bin/sh\nrsync -a /srv/data backup-host:/srv/data\n",
+        );
+        write(root, "bin/notes", "not a script\n");
+        let none = Exclusions::new(&[]).unwrap();
+        let keys = |docs_only| -> Vec<String> {
+            list(root, &none, docs_only, Ignores::Own)
+                .unwrap()
+                .into_keys()
+                .collect()
+        };
+        assert_eq!(keys(false), ["bin/backup"]);
+        assert!(keys(true).is_empty());
     }
 
     /// A project listing applies its parents' ignore files; a folder listed on its own applies only its own.

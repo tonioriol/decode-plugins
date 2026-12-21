@@ -1,11 +1,12 @@
 use decode_semantic::files::{self, Ignores};
 use decode_semantic_core::{
-    Embedder, Exclusions, FileStamp, PreparedFile, SearchSource, SourceIndex, search,
+    Embedder, Exclusions, FileStamp, PreparedFile, SHEBANG_BYTES, SearchSource, SourceIndex,
+    search,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufWriter, Write};
+use std::io::{self, BufRead, BufWriter, Read, Write};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -45,8 +46,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .into_iter()
             .filter(|(path, _)| {
                 !code_only
-                    || !decode_semantic_core::detect_language(path)
-                        .is_some_and(decode_semantic_core::is_doc_language)
+                    || !decode_semantic_core::detect_language(path, || {
+                        let mut head = Vec::new();
+                        File::open(root.join(path))
+                            .and_then(|file| file.take(SHEBANG_BYTES as u64).read_to_end(&mut head))
+                            .map_or_else(|_| Vec::new(), |_| head)
+                    })
+                    .is_some_and(decode_semantic_core::is_doc_language)
             })
             .collect();
 

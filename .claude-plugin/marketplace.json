@@ -1,7 +1,7 @@
 {
   "name": "decode-plugins",
   "metadata": {
-    "version": "0.1.13",
+    "version": "0.1.14",
     "description": "Project memory and semantic search plugins."
   },
   "owner": {

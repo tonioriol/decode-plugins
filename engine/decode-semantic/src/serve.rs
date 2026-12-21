@@ -654,10 +654,12 @@ mod tests {
         for project in ["current", "previous", "unrelated"] {
             write(&root, &format!("{project}/memory/note.md"), "note");
         }
+        fs::create_dir(root.join("previous/.git")).unwrap();
+        let cwd = root.join("previous/memory");
         write(
             &root,
             "sessions/day/rollout-one.jsonl",
-            &json!({"type":"session_meta", "payload": {"cwd":root.join("previous")}}).to_string(),
+            &json!({"type":"session_meta", "payload": {"cwd":cwd}}).to_string(),
         );
         let options = parse_args(
             &args(&[

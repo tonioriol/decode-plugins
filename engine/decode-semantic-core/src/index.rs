@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::chunking::{ChunkText, chunk_source};
 use crate::embed::Embedder;
-use crate::languages::{ExtraGrammar, detect_language, is_code_path};
+use crate::languages::{ExtraGrammar, SHEBANG_BYTES, detect_language, is_code_path};
 use crate::mapped_file::MappedFile;
 use crate::quant;
 use crate::ranking::file_stem;
@@ -127,7 +127,12 @@ impl PreparedFile {
 
     /// As [`PreparedFile::new`], chunking the languages this crate has no grammar for with `extra_grammar`.
     pub fn with_grammars(embedder: &Embedder, path: &str, text: &str, extra_grammar: ExtraGrammar) -> Self {
-        let language = detect_language(path);
+        let language = detect_language(path, || {
+            text.as_bytes()
+                .get(..SHEBANG_BYTES)
+                .unwrap_or(text.as_bytes())
+                .to_vec()
+        });
         let chunks = chunk_source(text, language, extra_grammar);
         let breadcrumbs = if language == Some("markdown") {
             markdown_breadcrumbs(text, &chunks)

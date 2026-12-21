@@ -305,7 +305,7 @@ mod tests {
                 .as_slice(),
             ),
         ] {
-            let actual = chunk_source(&source, detect_language(path), |_| None);
+            let actual = chunk_source(&source, detect_language(path, Vec::new), |_| None);
             assert_eq!(actual.len(), expected.len(), "{path}");
             for (chunk, &(start, end, start_line, end_line)) in actual.iter().zip(expected) {
                 assert_eq!(Some(chunk.content.as_str()), source.get(start..end), "{path}");
