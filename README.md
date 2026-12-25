@@ -2,17 +2,17 @@
 
 [MinishLab Semble](https://github.com/MinishLab/semble), ported to Rust: code search by meaning for coding agents, as a plugin for Claude Code, Codex, OpenCode and Cursor. The search engine is one Rust binary. Searches stay on your machine, with no GPU or API key. The launcher uses Python 3.
 
-The `semantic-search` plugin gives the agent a `project_search` tool that finds code by meaning and returns file, line and snippet. Against Python Semble 0.7.3 on a real 118 MB repository (6,968 files), same model, both run as MCP servers:
+The `semantic-search` plugin gives the agent a `project_search` tool that finds code by meaning and returns file, line and snippet. Decode Semantic v0.1.14 against Python Semble 0.9.2 with its default models, on a real repository (6,968 files, 107 MB; about 3,200 of the files, 37 MB of code and docs, are indexed), both run as MCP servers:
 
-| | Python Semble 0.7.3 | Decode Semantic | |
+| | Python Semble 0.9.2 | Decode Semantic | |
 |---|---:|---:|---:|
-| Idle memory after 150 searches | 765 MB | 228 MB | 3.4× less |
-| Peak memory | 1,036 MB | 438 MB | 2.4× less |
-| Cold index to first answer | 11.9 s | 4.6 s | 2.6× faster |
-| Warm search, median | 4.69 ms | 1.17 ms | 4.0× faster |
-| Index on disk | 153 MB | 84 MB | 1.8× smaller |
+| Idle memory after 150 searches | 830 MB | 231 MB | 3.6× less |
+| Peak memory | 1,391 MB | 436 MB | 3.2× less |
+| Cold index to first answer | 6.0 s | 4.3 s | 1.4× faster |
+| Warm search, median | 5.65 ms | 1.11 ms | 5.1× faster |
+| Index on disk | 216 MB | 84 MB | 2.6× smaller |
 
-On a 434 MB corpus of past chats, idle memory drops from 5,263 to 447 MB (11.8×). Ranking on Semble's own benchmark, NDCG@10, v0.1.11 against Python Semble 0.9.0 with its default models: 0.8752 against 0.8677 on 21 held-out repositories, 0.8663 against 0.8496 on the 42 used while tuning. Speed and memory measured on v0.1.6 against Python Semble 0.7.3. [Benchmark and method](bench/semantic).
+On 442 MB of past chats, idle memory drops from 7,596 to 2,119 MB (3.6×). Ranking on Semble's own benchmark, NDCG@10: 0.8752 against 0.8677 on 21 repositories not used for tuning, 0.8663 against 0.8496 on the 42 used while tuning. With the same embedding model as Decode Semantic, Python Semble scores 0.8744 on those 21. [Benchmark and method](bench/semantic).
 
 Also on the same engine:
 
