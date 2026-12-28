@@ -142,6 +142,22 @@ check "obsolete docs/feat path no longer releases" "$(compact)" "$B"
 
 reset; cmd 10 'git commit -m x' 1
 check "failed commit is not work" "$(compact)" ""
+reset; code_commit 10; cmd 11 "cat memory/$F/context.md memory/$G/context.md memory/$P/context.md"
+check "several stale entries still block" "$(compact)" "$B"
+flush 20 "$G"
+check "a newer commit in any of the named entries releases" "$(compact)" ""
+# Entries are judged one by one: a later merge that only joins their older commits is no flush.
+reset; cmd 11 "cat memory/$F/context.md memory/$G/context.md"
+git -C "$repo" branch side; flush 5 "$F"
+main=$(git -C "$repo" branch --show-current)
+git -C "$repo" checkout -q side; flush 6 "$G"; git -C "$repo" checkout -q "$main"
+GIT_AUTHOR_DATE="@$((E + 30))" GIT_COMMITTER_DATE="@$((E + 30))" git -C "$repo" -c user.name=t -c user.email=t@t merge -q --no-edit side
+code_commit 10
+check "a merge of older entry commits does not release" "$(compact)" "$B"
+reset; code_commit 10; cmd 11 "cat memory/own/context.md"
+mkdir "$ws/memory/own"; git -C "$ws/memory/own" init -q; echo x >"$ws/memory/own/context.md"
+(repo="$ws/memory/own"; git_commit 20 context.md)
+check "a commit in an entry that is its own repository releases" "$(compact)" ""
 reset; cmd 10 'ls .husky/pre-commit .git/hooks/commit-msg; A=$(rg -l commit src); echo `date`'
 check "commit word without git commit is not work" "$(compact)" ""
 reset; cmd 10 'cat <<EOF

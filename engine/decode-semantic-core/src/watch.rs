@@ -9,6 +9,7 @@ use std::fs::{self, Metadata};
 use std::io;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ignore::gitignore::gitconfig_excludes_path;
 
@@ -175,12 +176,48 @@ impl Coverage {
     }
 }
 
+/// How many paths the watches of this process may hold together.
+#[derive(Debug)]
+struct Budget {
+    held: AtomicUsize,
+    max: usize,
+}
+
+static BUDGET: Budget = Budget {
+    held: AtomicUsize::new(0),
+    max: platform::MAX_PATHS,
+};
+
+impl Budget {
+    fn reserve(&'static self, count: usize) -> Option<Reserved> {
+        let held = self.held.fetch_add(count, Ordering::Relaxed);
+        // Dropped, and so given back, when it does not fit.
+        let reserved = Reserved { budget: self, count };
+        (held + count <= self.max).then_some(reserved)
+    }
+}
+
+/// A watch's share of the budget, given back when dropped.
+#[derive(Debug)]
+struct Reserved {
+    budget: &'static Budget,
+    count: usize,
+}
+
+impl Drop for Reserved {
+    fn drop(&mut self) {
+        self.budget.held.fetch_sub(self.count, Ordering::Relaxed);
+    }
+}
+
 /// Proof that a folder's listing is unchanged: a kernel queue on everything the listing depends on.
 #[derive(Debug)]
 pub struct Watch {
     queue: platform::Queue,
     root: Identity,
     rules: Rules,
+    // Last, so the queue's descriptors are closed before their share is given back.
+    _reserved: Reserved,
 }
 
 impl Watch {
@@ -192,6 +229,16 @@ impl Watch {
     /// [`files::list`] of `root`, with a watch when every path it depends on could be armed and the listing taken
     /// under the armed watches matches the one before.
     pub fn list(
+        root: &Path,
+        exclusions: &Exclusions,
+        docs_only: bool,
+        ignores: Ignores,
+    ) -> io::Result<(Listing, Option<Self>)> {
+        Self::list_within(&BUDGET, root, exclusions, docs_only, ignores)
+    }
+
+    fn list_within(
+        budget: &'static Budget,
         root: &Path,
         exclusions: &Exclusions,
         docs_only: bool,
@@ -209,6 +256,9 @@ impl Watch {
             return Ok((listing, None));
         };
         // Refused watches (e.g. descriptor limits) give no proof of freshness. Keep listing that source.
+        let Some(reserved) = budget.reserve(before.paths.len()) else {
+            return Ok((listing, None));
+        };
         let Ok(queue) = platform::Queue::arm(&before.paths) else {
             return Ok((listing, None));
         };
@@ -217,6 +267,7 @@ impl Watch {
             queue,
             root: root_id,
             rules: after.rules,
+            _reserved: reserved,
         });
         Ok((listing, watch))
     }
@@ -228,6 +279,10 @@ mod platform {
     use std::fs::File;
 
     use kqueue::{EventFilter::EVFILT_VNODE, FilterFlag, Watcher};
+
+    /// Each path holds a descriptor, and `posix_spawn` refuses any numbered 10,240 or higher, so watches without a
+    /// bound break every command the process starts. This leaves 4,096 for everything else it opens.
+    pub(super) const MAX_PATHS: usize = 6_144;
 
     #[derive(Debug)]
     pub(super) struct Queue {
@@ -276,6 +331,9 @@ mod platform {
     use super::{BTreeMap, Identity, PathBuf, fs, identity, io};
     use inotify::{Inotify, WatchMask};
 
+    /// A queue is one descriptor, however many paths it watches.
+    pub(super) const MAX_PATHS: usize = usize::MAX;
+
     #[derive(Debug)]
     pub(super) struct Queue(Inotify);
 
@@ -305,5 +363,41 @@ mod platform {
                 .read_events(&mut [0; 4096])
                 .is_err_and(|err| err.kind() == io::ErrorKind::WouldBlock)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Unbounded watches held 13,416 descriptors on macOS, where commands stop starting at 10,240. A folder past the
+    /// budget is listed without a watch, and gets one once another watch gives its share back.
+    #[test]
+    fn a_folder_past_the_budget_is_listed_without_a_watch() {
+        // The folder and its two files.
+        static BUDGET: Budget = Budget {
+            held: AtomicUsize::new(0),
+            max: 5,
+        };
+        let exclusions = Exclusions::new(&[]).unwrap();
+        let folder = || {
+            let dir = tempfile::tempdir().unwrap();
+            fs::write(dir.path().join("a.md"), "# A\n").unwrap();
+            fs::write(dir.path().join("b.md"), "# B\n").unwrap();
+            dir
+        };
+        let list = |dir: &tempfile::TempDir| {
+            Watch::list_within(&BUDGET, dir.path(), &exclusions, true, Ignores::Own).unwrap()
+        };
+        let (one, two) = (folder(), folder());
+
+        let (_, first) = list(&one);
+        assert!(first.is_some());
+        let (listing, second) = list(&two);
+        assert_eq!(listing.len(), 2);
+        assert!(second.is_none(), "six paths watched with a budget of five");
+
+        drop(first);
+        assert!(list(&two).1.is_some(), "a dropped watch gives its share back");
     }
 }

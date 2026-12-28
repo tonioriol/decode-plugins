@@ -3,6 +3,7 @@ import concurrent.futures
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import signal
 import sys
@@ -14,7 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / '.agent-runs' / 'launcher-tests'
 FIXTURES.mkdir(parents=True, exist_ok=True)
-RELEASE = 'v0.1.14'
+RELEASE = 'v0.1.15'
 ASSET = 'decode-semantic-aarch64-apple-darwin'
 FAKE_BINARY = b'#!/usr/bin/env python3\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n'
 # Writes the release files the way gh (into --dir) or curl (to -o) would, logging each call.
@@ -57,6 +58,8 @@ class Launchers(unittest.TestCase):
         for name in ('DECODE_PLUGINS_DATA', 'XDG_CONFIG_HOME', 'CLAUDE_PROJECT_DIR'):
             self.env.pop(name, None)
         self.write_executable(self.bin / 'uname', '#!/bin/sh\ncase "$1" in -s) echo Darwin;; -m) echo arm64;; esac\n')
+        # A version manager's python3 shim can refuse to run under the fake HOME.
+        self.write_executable(self.bin / 'python3', f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n')
         self.write_executable(self.bin / 'gh', FAKE_DOWNLOAD)
         self.write_executable(self.bin / 'curl', FAKE_DOWNLOAD)
 
@@ -124,9 +127,12 @@ class Launchers(unittest.TestCase):
         self.assertEqual(list((self.root / 'tmp').iterdir()), [])
 
     def test_a_server_killed_mid_download_leaves_nothing_in_the_data_folder(self):
-        server = subprocess.Popen([str(ROOT / 'plugins/memory/scripts/server.sh')], cwd=self.project,
-                                  env=dict(self.env, DOWNLOAD_HANG='1'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        errors = self.root / 'server-errors'
+        with errors.open('w') as stderr:
+            server = subprocess.Popen([str(ROOT / 'plugins/memory/scripts/server.sh')], cwd=self.project,
+                                      env=dict(self.env, DOWNLOAD_HANG='1'), stdout=subprocess.DEVNULL, stderr=stderr, start_new_session=True)
         while not self.log.exists():
+            self.assertIsNone(server.poll(), errors.read_text())
             time.sleep(0.05)
         os.killpg(server.pid, signal.SIGKILL)
         server.wait()

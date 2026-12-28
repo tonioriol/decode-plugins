@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Read};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -43,10 +43,10 @@ impl ProjectHistory {
         }
     }
 
-    fn read_cwd(&self, file: &Path) -> Option<PathBuf> {
-        let reader = BufReader::new(File::open(file).ok()?.take(256 * 1024));
-        reader.lines().take(16).map_while(Result::ok).find_map(|line| {
-            let row: Value = serde_json::from_str(&line).ok()?;
+    fn read_cwd(&self, file: &Path) -> io::Result<Option<PathBuf>> {
+        let reader = BufReader::new(File::open(file)?.take(256 * 1024));
+        let cwd = |line: &str| {
+            let row: Value = serde_json::from_str(line).ok()?;
             let record = match self.kind {
                 Kind::Claude => &row,
                 Kind::Codex if row.get("type")?.as_str()? == "session_meta" => row.get("payload")?,
@@ -54,7 +54,13 @@ impl ProjectHistory {
             };
             let cwd = PathBuf::from(record.get("cwd")?.as_str()?);
             cwd.is_absolute().then_some(cwd)
-        })
+        };
+        for line in reader.lines().take(16) {
+            if let Some(path) = cwd(&line?) {
+                return Ok(Some(path));
+            }
+        }
+        Ok(None)
     }
 
     /// Existing project roots, deduplicated. A session in a repository subdirectory belongs to the
@@ -87,7 +93,10 @@ impl ProjectHistory {
             };
             let cwd = match previous.get(path) {
                 Some((stamp, cwd)) if *stamp == mtime => cwd.clone(),
-                _ => self.read_cwd(path),
+                _ => match self.read_cwd(path) {
+                    Ok(cwd) => cwd,
+                    Err(_) => continue,
+                },
             };
             current.insert(path.to_owned(), (mtime, cwd));
         }
@@ -115,5 +124,31 @@ impl ProjectHistory {
                     .to_owned()
             })
             .collect()
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn an_unreadable_session_is_retried_without_an_mtime_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("sessions");
+        let project = dir.path().join("project");
+        fs::create_dir_all(root.join("id")).unwrap();
+        fs::create_dir(&project).unwrap();
+        let session = root.join("id/chat.jsonl");
+        fs::write(&session, serde_json::json!({"cwd": project}).to_string()).unwrap();
+        let history = ProjectHistory::claude(root, dir.path());
+        fs::set_permissions(&session, fs::Permissions::from_mode(0o000)).unwrap();
+        let first = history.projects();
+        fs::set_permissions(&session, fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(first.is_empty());
+        assert_eq!(
+            history.projects(),
+            BTreeSet::from([project.canonicalize().unwrap()])
+        );
     }
 }

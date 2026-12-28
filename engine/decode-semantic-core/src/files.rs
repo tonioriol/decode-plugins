@@ -71,7 +71,11 @@ pub(crate) fn list_observing(
     let walker = builder.build();
     let mut files = BTreeMap::new();
     for entry in walker {
-        let entry = entry.map_err(io::Error::other)?;
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) if error.is_io() && error.depth().is_some_and(|depth| depth > 0) => continue,
+            Err(error) => return Err(io::Error::other(error)),
+        };
         if entry.depth() == 0 || entry.file_type().is_some_and(|kind| kind.is_dir()) {
             observe(entry.path(), None);
         }
@@ -82,14 +86,24 @@ pub(crate) fn list_observing(
             continue;
         };
         let relative = relative.to_string_lossy().replace('\\', "/");
-        let Some(language) = detect_language(&relative, || read_head(entry.path())) else {
+        if exclusions.excludes(&relative) {
             continue;
-        };
-        if (docs_only && !is_doc_language(language)) || exclusions.excludes(&relative) {
+        }
+        // An in-place write can turn an extensionless file into a script without touching its directory.
+        let mut by_shebang = false;
+        let language = detect_language(&relative, || {
+            by_shebang = true;
+            read_head(entry.path())
+        });
+        let indexable = language.is_some_and(|lang| !docs_only || is_doc_language(lang));
+        if !indexable && (docs_only || !by_shebang) {
             continue;
         }
         let meta = entry.metadata();
         observe(entry.path(), meta.as_ref().ok());
+        if !indexable {
+            continue;
+        }
         let Ok(meta) = meta else { continue };
         if meta.len() > MAX_FILE_BYTES {
             continue;
@@ -267,5 +281,41 @@ mod tests {
             };
             assert_eq!(files, expected, "{layout}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_unreadable_subfolder_does_not_hide_readable_files() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "hidden/private.rs", "");
+        write(root, "visible.rs", "");
+        let hidden = root.join("hidden");
+        fs::set_permissions(&hidden, fs::Permissions::from_mode(0o000)).unwrap();
+        let files = list(root, &Exclusions::new(&[]).unwrap(), false, Ignores::Own);
+        fs::set_permissions(&hidden, fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(files.unwrap().into_keys().collect::<Vec<_>>(), ["visible.rs"]);
+    }
+
+    #[test]
+    fn an_in_place_shebang_change_is_covered_before_a_file_is_a_script() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let exclusions = Exclusions::new(&[]).unwrap();
+        write(root, "run", "not a script");
+        write(root, "unknown.blob", "not a script");
+        let mut observed = Vec::new();
+        let files = list_observing(root, &exclusions, false, Ignores::Own, |path, meta| {
+            if meta.is_some() {
+                observed.push(path.to_path_buf());
+            }
+        })
+        .unwrap();
+        assert!(files.is_empty());
+        fs::write(root.join("run"), "#!/bin/bash\necho yes").unwrap();
+        let changed = list(root, &exclusions, false, Ignores::Own).unwrap();
+        assert!(changed.contains_key("run"));
+        assert_eq!(observed, [root.join("run")]);
     }
 }

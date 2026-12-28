@@ -70,11 +70,13 @@ for message in messages:
                 cd = CD_MEMORY.search(params.get("command") or "") if name in COMMAND_TOOLS else None
                 if cd:
                     base = os.path.join(base, cd.group(1))
-                folders.update(os.path.normpath(os.path.join(base, path))
-                               for path in FOLDER.findall(json.dumps(params)))
+                serialized = json.dumps(params)
+                if "memory/" in serialized:
+                    folders.update(os.path.normpath(os.path.join(base, path))
+                                   for path in FOLDER.findall(serialized))
                 if os.path.basename(os.path.normpath(base)) == "memory":
                     folders.update(os.path.normpath(os.path.join(base, path))
-                                   for path in MEMORY_RELATIVE_FOLDER.findall(json.dumps(params)))
+                                   for path in MEMORY_RELATIVE_FOLDER.findall(serialized))
             if name in COMMAND_TOOLS and GIT_COMMIT.search(params.get("command", "")):
                 # The commit runs after the call is made: date it from the call.
                 commits[item.get("id", "")] = ts
@@ -117,12 +119,13 @@ for message in messages:
 
 if work is None:
     sys.exit()
+# Ask from inside each entry: it may be a repository or link of its own, and one
+# log over several entries also lists merges that touch none of them alone.
+# --max-age stops the walk at the work instead of reading all history.
 for folder in sorted(folders):
-    if not os.path.isdir(folder):
-        continue
-    last = subprocess.run(["git", "-C", folder, "log", "-1", "--format=%ct", "--", "."],
-                          capture_output=True, text=True).stdout.strip()
-    if last and int(last) >= work[0] // 1000:
+    if os.path.isdir(folder) and subprocess.run(
+            ["git", "-C", folder, "log", "-1", f"--max-age={int(work[0] // 1000)}", "--format=%ct", "--", "."],
+            capture_output=True, text=True).stdout.strip():
         sys.exit()
 print(work[1])
 PYTHON
